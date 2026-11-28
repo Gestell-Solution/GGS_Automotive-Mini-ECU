@@ -220,8 +220,9 @@ void System_Init_OS(void)
     
 
     /* 1. Initialize Ring Buffers */
+    #if 0
     RingBuf_Init();
-
+    #endif
     /* 2. Clear Event Flags Queue */
     Event_Init();
 
@@ -229,12 +230,12 @@ void System_Init_OS(void)
     Scheduler_Init();
 
     /* 4. Register Cyclic Tasks (Task ID, Function, Period_ms, Priority) */
-    Scheduler_AddTask(0U, Task_CmdParser,    10U,   1U);
-    Scheduler_AddTask(1U, Task_FaultMonitor, 20U,   2U);
-    Scheduler_AddTask(2U, Task_AdcSampling,  100U,  3U);
-    Scheduler_AddTask(3U, Task_LcdRefresh,   200U,  4U);
-    Scheduler_AddTask(4U, Task_Telemetry,    500U,  5U);
-    Scheduler_AddTask(5U, Task_Heartbeat,    1000U, 6U);
+    Scheduler_AddTask(TASK_ID_CMD_PARSER,    10U,   1U,"cmd praser");
+    Scheduler_AddTask(TASK_ID_FAULT_MONITOR, 20U,   2U,"falut monitor");
+    Scheduler_AddTask(TASK_ID_ADC_SAMPLING,  100U,  3U,"adc sampling");
+    Scheduler_AddTask(TASK_ID_LCD_REFRESH,   200U,  4U,"lcd refresh");
+    Scheduler_AddTask(TASK_ID_TELEMETRY,    500U,  5U,"telementry");
+    Scheduler_AddTask(TASK_ID_HEARTBEAT,    1000U, 6U,"heartbeat");
     
     /* 5. Configure & Arm Hardware Watchdog Timer (Timeout = 2048 ms) */
     /* Timed sequence: Set WDTOE and WDE, then write prescaler bits */
