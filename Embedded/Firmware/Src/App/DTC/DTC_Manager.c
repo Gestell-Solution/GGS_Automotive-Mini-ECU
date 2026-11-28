@@ -360,3 +360,24 @@ DTC_Severity_t DTC_GetSeverity(DtcCode_t code)
         default:                      return DTC_SEVERITY_NONE;
     }
 }
+
+
+/**
+ * @fn void DTC_LoadFromEEPROM
+ * @brief Manually reloads all DTC records from EEPROM into the RAM cache.
+ */
+void DTC_LoadFromEEPROM(void){
+    uint16_t recordsBaseAddr = DTC_EEPROM_BASE_ADDR + sizeof(DTC_Header_t);
+    EEPROM_ReadBlock(recordsBaseAddr, dtcCache, (uint16_t)(dtcCacheCount * sizeof(DTC_Record_t)));
+
+}
+/**
+ * @fn void DTC_SaveToEEPROM
+ * @brief Manually saves the entire RAM cache back to the EEPROM.
+ */
+void DTC_SaveToEEPROM(void){
+    for (uint8_t i = 0U; i < dtcCacheCount; i++) {
+        uint16_t recordAddr = DTC_EEPROM_BASE_ADDR + sizeof(DTC_Header_t) + ((uint16_t)i * sizeof(DTC_Record_t));
+        EEPROM_WriteBlock(recordAddr, &dtcCache[i], sizeof(DTC_Record_t));
+    }
+}

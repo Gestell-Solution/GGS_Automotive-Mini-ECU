@@ -173,9 +173,20 @@ const char* DTC_GetDescription(DtcCode_t code);
  * @return The DTC_Severity_t level.
  */
 DTC_Severity_t DTC_GetSeverity(DtcCode_t code);
-
+/**
+ * @fn void DTC_LoadFromEEPROM
+ * @brief Manually reloads all DTC records from EEPROM into the RAM cache.
+ */
 void DTC_LoadFromEEPROM(void);
+/**
+ * @fn void DTC_SaveToEEPROM
+ * @brief Manually saves the entire RAM cache back to the EEPROM.
+ */
 void DTC_SaveToEEPROM(void);
+/**
+ * @fn void DTC_DumpAll
+ * @brief Prints all stored DTCs to a debug interface (e.g., UART).
+ */
 void DTC_DumpAll(void);
 /**
  * @fn uint8_t EEPROM_ReadByte(uint16_t address)
