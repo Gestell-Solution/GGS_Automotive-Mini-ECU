@@ -23,8 +23,9 @@
 #include "../../../App/FSM/CORE/FSM_Interface.h"
 #include "../../../App/DTC/DTC_Manager_Interface.h"
 #include "../../../Hal/Actuators/Fan/FAN_Interface.h"
+#include "../../../Hal/Actuators/Led/LED_Interface.h"
 #include "../../../Mcal/Dio/DIO_Interface.h"
-#include <util/delay.h>
+#include "../../../Mcal/Timer2/TIMER2_interface.h"
 
 /**
  * @brief Control block instance managing STATE_START timing, step, and POST status.
@@ -53,6 +54,7 @@ void State_START_OnEntry(void)
     hBATT_Init();
     hLCD_Init();
     hFAN_Init(); /* Initializes and sets speed to zero */
+    hLED_Init();
     Scheduler_Init();
 
     /* Initialize control block flags and counters */
@@ -68,6 +70,7 @@ void State_START_OnEntry(void)
     hLCD_WriteString(SecondLine, 0, "SELF-TEST RUNNING...");
     hLCD_WriteString(ThirdLine, 0, "CHECKING SENSORS...");
     hLCD_WriteString(FourthLine, 0, "SYSTEM V1.0.0-OFFLINE");
+    hLCD_UpdateDirtyLines();
 }
 
 /**
@@ -79,9 +82,9 @@ void State_START_OnEntry(void)
  */
 void State_START_OnRun(void)
 {
+    
     /* Calculate elapsed time since entering STATE_START */
     uint32_t elapsed = Scheduler_GetUptime_ms() - g_startControl.startEntryTimestamp_ms;
-
     /* Raw ADC sample buffers for LM35 and Battery channels */
     uint16_t RawLM35[START_SAMPLES_TO_LATCH] = {0U};
     uint16_t RawBATT[START_SAMPLES_TO_LATCH] = {0U};
@@ -99,7 +102,7 @@ void State_START_OnRun(void)
                 DTC_Log(DtcF003SensorError, Scheduler_GetUptime_s(), RawLM35[index]);
             }
         }
-        _delay_ms(START_SAMPLE_PERIOD_MS);
+        mTimer2_DelayMs(START_SAMPLE_PERIOD_MS);
     }
     
     /* Read Battery raw ADC 3 times and validate minimum threshold */
@@ -115,7 +118,7 @@ void State_START_OnRun(void)
                 DTC_Log(DtcF002BatteryFault, Scheduler_GetUptime_s(), RawBATT[index]);
             }
         }
-        _delay_ms(START_SAMPLE_PERIOD_MS);
+        mTimer2_DelayMs(START_SAMPLE_PERIOD_MS);
     }
 
     /* Verify LCD status and ensure fan PWM is at 0 duty cycle */
@@ -130,6 +133,7 @@ void State_START_OnRun(void)
         g_startControl.selfTestComplete = True;
         g_startControl.selfTestPassed = False;
         FSM_Transition(StateFault);
+        return;
     }
 
     /** Test on schematic, whether it's a problem to not wait until 2 seconds are reached */
@@ -156,6 +160,7 @@ void State_START_OnExit(void)
     g_startControl.selfTestStep = 0U;
 
     hLCD_Clear();
+    hLCD_UpdateDirtyLines();
 }
 
 /**
@@ -165,5 +170,6 @@ void State_START_OnExit(void)
 bool State_START_IsSelfTestPassed(void)
 {
     return g_startControl.selfTestPassed;
+       
 }
 #endif

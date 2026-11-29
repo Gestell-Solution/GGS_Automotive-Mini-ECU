@@ -24,11 +24,30 @@
 #include "../../../Hal/Sensors/LM35/LM35_Interface.h"
 #include "../../../Hal/Sensors/Batt/BATT_Interface.h"
 #include "../../../App/DTC/DTC_Manager_Interface.h"
+#include "../../../Mcal/Exti/EXTI_Interface.h"
 
 /** @brief Bitmask storing consumed events during STATE_RUN execution. */
 static EventMask_t evt = (EventMask_t)EVENT_NONE;
 
+/**
+ * @brief Stores the timestamp of the last heartbeat LED toggle in milliseconds.
+ */
 static uint32_t g_lastHeartbeatToggle_ms = 0U;
+
+/**
+ * @brief Stores the current temperature reading.
+ */
+float g_temp = 0;
+
+/**
+ * @brief Callback function executed when the ignition is turned OFF.
+ * @details Sets the ignition OFF event to notify the FSM of the ignition state change.
+ */
+static void State_RUN_IgnitionCallback(void)
+{
+    Event_Set(EVENT_IGNITION_OFF);
+}
+
 
 /**
  * @brief  Entry callback for StateRun.
@@ -52,6 +71,10 @@ void State_RUN_OnEntry(void)
 
     /* Update LCD status line */
     hLCD_WriteString(FirstLine, 0, "MODE: RUN | IGN: ON");
+    hLCD_UpdateDirtyLines();
+
+    /* 4. Register ignition EXTI callback for STATE_RUN */
+    mEXTI_SetCallback((uint8_t)EXTI_Line_INT6, State_RUN_IgnitionCallback);
 }
 
 /**
@@ -71,8 +94,8 @@ void State_RUN_OnRun(void)
         hLED_Toggle(LED_POWER_GREEN);
     }
 
-    float temp = hLM35_ReadTemp_C();
-    hFAN_SetSpeedFromTemp(temp);
+    g_temp = hLM35_ReadTemp_C();
+    hFAN_SetSpeedFromTemp(g_temp);
 
     float volt = hBATT_GetLastVoltage_V();
     if (volt < BATT_VOLTAGE_MIN_V || volt > BATT_VOLTAGE_MAX_V)
@@ -112,11 +135,18 @@ void State_RUN_OnRun(void)
  */
 void State_RUN_OnExit(void)
 {
+    /* 1. Detach STATE_OFF ignition callbacks on state exit */
+    mEXTI_SetCallback((uint8_t)EXTI_Line_INT6, Null);
+
+    /* 2. Clear pending ignition event flags on exit from STATE_OFF */
+    Event_Clear(EVENT_DIAG_REQ | EVENT_IGNITION_OFF);
+
     Scheduler_DisableTask("ADC");
     Scheduler_DisableTask("LCD");
     Scheduler_DisableTask("TELE");
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
     hLED_SetState(LED_POWER_GREEN, LED_STATE_OFF);
     hLCD_Clear();
+    hLCD_UpdateDirtyLines();
 }
 #endif
