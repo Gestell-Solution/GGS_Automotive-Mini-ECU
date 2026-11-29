@@ -10,11 +10,11 @@
  */
 
 
- #ifndef _FSM_INTERFACE_H_
- #define _FSM_INTERFACE_H_
+#ifndef _FSM_INTERFACE_H_
+#define _FSM_INTERFACE_H_
 
- #include "FSM_Private.h"
- #include "FSM_Config.h"
+#include "FSM_Private.h"
+#include "FSM_Config.h"
 #include "../../../Common/Definition.h"
 #include <stdbool.h> 
 extern ECUData_t g_ecuData; 
@@ -35,6 +35,7 @@ void FSM_Run(void);
  * @brief  Performs a guarded transition from the current state to targetState.
  * @param  targetState Requested destination state of type ECU_State_t.
  * @return Std_ReturnType EOk if transition succeeds or state is already active, ENotOk if invalid.
+ * @note   AC-4
  */
 Std_ReturnType FSM_Transition(ECU_State_t targetState);
 

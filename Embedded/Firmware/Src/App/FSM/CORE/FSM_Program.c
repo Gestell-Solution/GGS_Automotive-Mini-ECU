@@ -18,8 +18,11 @@
 #include "FSM_Config.h"
 #include "../../../Mcal/Atmega128Register.h"
 #include "../../../OS/Schedular/Scheduler_Interface.h"
-#include <avr/interrupt.h>
-
+#include "../../../App/FSM/STATE_Off/State_OFF.h"
+#include "../../../App/FSM/STATE_Start/State_START.h"
+#include "../../../App/FSM/STATE_Start/State_RUN.h"
+#include "../../../App/FSM/STATE_Safe_Mode/State_Safe_Mode.h"
+#include "../../../App/FSM/STATE_Diag/State_DIAG.h"
 
 /**
  * @brief Centralized runtime telemetry and state record for the ECU.
@@ -33,12 +36,12 @@ ECUData_t g_ecuData;
  */
 static const FSM_StateDescriptor_t g_fsmStateTable[FSM_NUM_STATES] =
 {
-    { StateOff,        Null, Null, Null, "OFF"        },
-    { StateStart,      Null, Null, Null, "START"      },
-    { StateRun,        Null, Null, Null, "RUN"        },
-    { StateDiagnostic, Null, Null, Null, "DIAGNOSTIC" },
-    { StateFault,      Null, Null, Null, "FAULT"      },
-    { StateSafeMode,   Null, Null, Null, "SAFE_MODE"  }
+    { StateOff,        State_OFF_OnEntry,        State_OFF_OnRun,       State_OFF_OnExit,       "OFF"        },
+    { StateStart,      State_START_OnEntry,      State_START_OnRun,     State_START_OnExit,     "START"      },
+    { StateRun,        State_RUN_OnEntry,        State_RUN_OnRun,       State_RUN_OnExit,       "RUN"        },
+    { StateDiagnostic, State_DIAG_OnEntry,       State_DIAG_OnRun,      State_DIAG_OnExit,      "DIAGNOSTIC" },
+    { StateFault,      State_FAULT_OnEntry,      State_FAULT_OnRun,     State_FAULT_OnExit,     "FAULT"      },
+    { StateSafeMode,   State_SAFE_MODE_OnEntry,  State_SAFE_MODE_OnRun, State_SAFE_MODE_OnExit, "SAFE_MODE"  }
 };
 
 /**
