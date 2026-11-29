@@ -56,6 +56,13 @@ typedef enum {
     DtcF005Watchdog = 5      /**< Watchdog Reset */
 } DtcCode_t;
 
+#define DTC_NONE                DtcNone
+#define DTC_F001_OVER_TEMP      DtcF001OverTemp
+#define DTC_F002_BATTERY_FAULT  DtcF002BatteryFault
+#define DTC_F003_SENSOR_ERROR   DtcF003SensorError
+#define DTC_F004_COMMS_TIMEOUT  DtcF004CommsTimeout
+#define DTC_F005_WATCHDOG       DtcF005Watchdog
+
 typedef DtcCode_t DTC_Code_t;
 #define DTC_NONE DtcNone
 

@@ -307,7 +307,7 @@ uint32_t Scheduler_GetTaskRunCountById(uint8_t taskId)
  */
 Std_ReturnType Scheduler_EnableTask(const char* name)
 {
-    if(name = Null)
+    if(name == Null)
     {
         return ENotOk;
     }
