@@ -16,11 +16,17 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-/** @brief Minimum lockout window (in milliseconds) between ignition toggles to suppress contact bounce. */
-#define IGNITION_DEBOUNCE_LOCKOUT_MS    500U
+/**
+ * @brief Minimum lockout time between accepted ignition requests.
+ * @details Requests received within this period are rejected to prevent
+ *          repeated triggers caused by button bouncing.
+ * @unit Milliseconds
+ * @implements AC-4 (Debounce Suppression)
+ */
+#define IGNITION_DEBOUNCE_LOCKOUT_MS    200U
 
 /**
- * @brief Identifies the origin of an ignition request.
+ * @brief Defines the possible sources of an ignition request.
  */
 typedef enum {
     IGN_SOURCE_NONE      = 0U, /**< No trigger source / uninitialized. */
@@ -30,7 +36,7 @@ typedef enum {
 } IgnitionSource_t;
 
 /**
- * @brief Internal state and arbitration tracking block for ignition commands.
+ * @brief Stores ignition status and request tracking information.
  */
 typedef struct {
     bool             ignitionState;          /**< Current ignition state flag (true when active/requested). */
@@ -39,34 +45,74 @@ typedef struct {
 } IgnitionControlBlock_t;
 
 /**
- * @brief Entry hook executed when entering STATE_OFF.
- * @details Silences actuators, updates the LCD standby message, and resets ignition state.
+ * @fn void State_OFF_OnEntry(void)
+ * @brief Initializes the ECU STATE_OFF state.
+ *
+ * @details Stops actuators, turns OFF the status and warning LEDs and buzzer,
+ *          updates the LCD, resets ignition status, disables the ADC task,
+ *          and registers ignition callbacks on INT4 and INT6.
+ *
+ * @return void
  */
 void State_OFF_OnEntry(void);
 
 /**
- * @brief Periodic execution hook while the ECU is in STATE_OFF.
- * @details Consumes pending ignition events and forwards valid start requests to arbitration.
+ * @fn void State_OFF_OnRun(void)
+ * @brief Processes pending ignition events while in STATE_OFF.
+ *
+ * @details Consumes EVENT_IGNITION_ON and forwards the request to
+ *          State_OFF_TriggerIgnition() with IGN_SOURCE_BUTTON.
+ *
+ * @implements AC-2 (Tactile Button Ignition).
+ *
+ * @return void
  */
 void State_OFF_OnRun(void);
 
 /**
- * @brief Exit hook executed when leaving STATE_OFF.
- * @details Clears pending ignition event flags before transitioning to the next state.
+ * @fn void State_OFF_OnExit(void)
+ * @brief Cleans up STATE_OFF resources before leaving the state.
+ *
+ * @details Detaches the ignition callbacks from INT4 and INT6,
+ *          then clears pending ignition events.
+ *
+ * @return void
  */
 void State_OFF_OnExit(void);
 
 /**
- * @brief Arbitrates and processes an ignition trigger request.
- * @param[in] source         Originating ignition source (`IgnitionSource_t`).
- * @param[in] startRequested True to request starting ignition/transitioning to STATE_START.
- * @return Std_ReturnType    `EOk` if accepted and transition triggered, `ENotOk` otherwise.
+ * @fn Std_ReturnType State_OFF_TriggerIgnition(IgnitionSource_t source, bool startRequested)
+ * @brief Validates and processes an ignition start request.
+ *
+ * @details Validates the request source, applies the debounce lockout,
+ *          checks for active FATAL DTCs, updates the ignition control block,
+ *          and requests a transition to STATE_START.
+ *
+ * @param[in] source         Origin of the ignition request.
+ * @param[in] startRequested Indicates whether an ignition start is requested.
+ *
+ * @return Std_ReturnType
+ * @retval EOk    Request passed the implemented checks.
+ * @retval ENotOk Request was rejected.
+ *
+ * @implements AC-4 (Debounce Suppression).
+ *
+ * @note AC-5 is partially implemented: ignition is blocked when the active
+ *       DTC has FATAL severity, but SAFE_MODE reset-lock enforcement is
+ *       not implemented in this function.
  */
 Std_ReturnType State_OFF_TriggerIgnition(IgnitionSource_t source, bool startRequested);
 
 /**
- * @brief Returns whether ignition is currently marked active in the control block.
- * @return bool `true` if ignition is active, `false` otherwise.
+ * @fn bool State_OFF_IsIgnitionActive(void)
+ * @brief Gets the current ignition status.
+ *
+ * @details Returns the ignitionState value stored in the internal
+ *          ignition control block.
+ *
+ * @return bool
+ * @retval true  Ignition is active.
+ * @retval false Ignition is OFF.
  */
 bool State_OFF_IsIgnitionActive(void);
 
