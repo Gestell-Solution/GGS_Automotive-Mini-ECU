@@ -346,6 +346,7 @@ void System_EmergencyHalt(System_InitStatus_t errorReason)
 /**
  * @fn System_PetWatchdog
  * @brief pet the watchdog 
+ * @note if you are going to use system init active this so the watchdog doesnt rest
  */
 void System_PetWatchdog(void){
     __asm__ __volatile__ ("wdr" ::: "memory");
