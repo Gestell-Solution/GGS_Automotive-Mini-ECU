@@ -27,14 +27,20 @@
 #include "../UI/LCD_Cockpit.h"
 #include "../../OS/Schedular/Scheduler_Interface.h"
 #include "../../OS/RingBuffer/RingBuffer_Interface.h"
-
+#include"../../OS/EventFlags/EventFlags_Interface.h"
+/**
+ * @brief boot info 
+ */
 static System_BootInfo_t systemBootInfo = {
     .resetReason     = RESET_REASON_UNKNOWN,
     .bootDuration_us = 0U,
     .initStatus      = SYS_INIT_OK,
     .watchdogArmed   = false
 };
-
+/**
+ * @fn System_EvaluateResetSource
+ * @brief reset the MCUCSR register 
+ */
 static void System_EvaluateResetSource(void)
 {
     /* Step 1: Read MCUCSR register */
@@ -61,6 +67,10 @@ static void System_EvaluateResetSource(void)
         systemBootInfo.resetReason = RESET_REASON_UNKNOWN;
     }
 }
+/**
+ * @fn System_Init_MCAL
+ * @brief init the mcal layer
+ */
 void System_Init_MCAL(void)
 {
     /* 1. DIO Driver: Configure Pin Directions & Default Logic Levels */
@@ -87,8 +97,8 @@ void System_Init_MCAL(void)
     /* GROUP E*/
     mDIO_InitPin(GroupE,Pin0,DIO_Input);//BLUETOOTH RX
     mDIO_InitPin(GroupE,Pin1,DIO_Output);//BLUETOOTH TX
-    mDIO_InitPin(GroupE,Pin4,DIO_Input);//IGNITION BUTTON INTERNAL PULL UP
-    mDIO_InitPin(GroupE,Pin5,DIO_Input);//FAULT BUTTON
+    mDIO_InitPin(GroupE,Pin6,DIO_Input);//IGNITION BUTTON INTERNAL PULL UP
+    mDIO_InitPin(GroupE,Pin7,DIO_Input);//FAULT BUTTON
     /* GROUP F*/
     mDIO_InitPin(GroupF,Pin0,DIO_Input);//LM35
     mDIO_InitPin(GroupF,Pin1,DIO_Input);//BATTERY 
@@ -129,9 +139,7 @@ void System_Init_MCAL(void)
      *    - Frame Format: 8N1
      *    - Enable Transmitter, Receiver, and RX Complete Interrupt (RXCIE1)
      */
-    /**
-     * @todo not done yet 
-     */
+
     #if 0
     mUSART1_Init();
     #endif
@@ -143,6 +151,10 @@ void System_Init_MCAL(void)
     mEXTI_Init();
 }
 
+/**
+ * @fn System_Init_HAL
+ * @brief init the hal layer
+ */
 void System_Init_HAL(void)
 {
     /* 1. Actuators Subsystem:
@@ -174,9 +186,6 @@ void System_Init_HAL(void)
      *    - Icon 3: Bluetooth Logo
      *    - Icon 4: Wi-Fi Signal Bars
      */
-    /**
-     * @todo not done yet
-     */
     #if 0
     hLCD_LoadCustomGlyphs(); 
     #endif
@@ -196,44 +205,44 @@ void System_Init_HAL(void)
      *    - Bind USART0 interrupt buffers to Bluetooth RingBuffer
      *    - Bind USART1 interrupt buffers to Wi-Fi RingBuffer
      */
-    /**
-     * @todo not done yet they are for the next phase
-     */
     #if 0
     hBT_Init();
     hWiFi_Init();
     #endif
 }
+
 /**
- * @todo the os will be written in next phase
+ * @fn System_Init_OS
+ * @brief init the os layer
  */
 void System_Init_OS(void)
 {
-    #if 0
+    
 
     /* 1. Initialize Ring Buffers */
+    #if 0
     RingBuf_Init();
-
+    #endif
     /* 2. Clear Event Flags Queue */
-    EventFlags_Init();
-    
+    Event_Init();
+
     /* 3. Initialize SysTick Cooperative Scheduler */
     Scheduler_Init();
 
     /* 4. Register Cyclic Tasks (Task ID, Function, Period_ms, Priority) */
-    Scheduler_RegisterTask(0U, Task_CmdParser,    10U,   1U);
-    Scheduler_RegisterTask(1U, Task_FaultMonitor, 20U,   2U);
-    Scheduler_RegisterTask(2U, Task_AdcSampling,  100U,  3U);
-    Scheduler_RegisterTask(3U, Task_LcdRefresh,   200U,  4U);
-    Scheduler_RegisterTask(4U, Task_Telemetry,    500U,  5U);
-    Scheduler_RegisterTask(5U, Task_Heartbeat,    1000U, 6U);
-    #endif
+    Scheduler_AddTask(TASK_ID_CMD_PARSER,    10U,   1U,"cmd praser");
+    Scheduler_AddTask(TASK_ID_FAULT_MONITOR, 20U,   2U,"falut monitor");
+    Scheduler_AddTask(TASK_ID_ADC_SAMPLING,  100U,  3U,"adc sampling");
+    Scheduler_AddTask(TASK_ID_LCD_REFRESH,   200U,  4U,"lcd refresh");
+    Scheduler_AddTask(TASK_ID_TELEMETRY,    500U,  5U,"telementry");
+    Scheduler_AddTask(TASK_ID_HEARTBEAT,    1000U, 6U,"heartbeat");
+    
     /* 5. Configure & Arm Hardware Watchdog Timer (Timeout = 2048 ms) */
     /* Timed sequence: Set WDTOE and WDE, then write prescaler bits */
 
     uint8_t sreg = SREG_Reg;
     __asm__ __volatile__ ("cli" ::: "memory");
-    WDTCR_Reg |= (1U << 4U) | (1U << 3U);
+    WDTCR_Reg = (1U << 4U) | (1U << 3U);
     WDTCR_Reg = (1U << 3U) | (1U << 2U) | (1U << 1U) | (1U << 0U);
     SREG_Reg = sreg;
     
@@ -241,6 +250,10 @@ void System_Init_OS(void)
     
 }
 
+/**
+ * @fn System_Init_APP
+ * @brief init the app layer
+ */
 void System_Init_APP(void)
 {
     /* 1. Diagnostic Trouble Code Manager:
@@ -259,36 +272,26 @@ void System_Init_APP(void)
      *    - Clear display buffer
      *    - Render Boot Splash Screen
      */
-    /**
-     * @todo waiting for the driver not sure what to write
-     */
-    #if 0
     LCD_Cockpit_Init();
 
-    #endif
     /* 4. Telemetry Manager:
      *    - Reset transmission buffers
-     */
-    /**
-     * @todo waiting for the driver not sure what to write
      */
     #if 0
     Telemetry_Init();
     #endif
-
     /* 5. Finite State Machine Core:
      *    - Initialize state variable to STATE_OFF
      *    - Set ignition event listeners
      */
-    /**
-     * @todo waiting for the driver not sure what to write
-     */
-    #if 0
     FSM_Init();
     State_OFF_OnEntry();
-    #endif
 }
 
+/**
+ * @fn System_Init
+ * @brief initializting all the layers
+ */
 void System_Init(void)
 {
     
@@ -313,6 +316,10 @@ void System_Init(void)
     
 }
 
+/**
+ * @fn System_EmergencyHalt
+ * @brief emegency halt
+ */
 void System_EmergencyHalt(System_InitStatus_t errorReason)
 {
     /* 1. Disable global interrupts */
@@ -335,3 +342,13 @@ void System_EmergencyHalt(System_InitStatus_t errorReason)
         /* Do nothing; WDT will fire within 2048 ms */
     }
 }
+
+/**
+ * @fn System_PetWatchdog
+ * @brief pet the watchdog 
+ * @note if you are going to use system init active this so the watchdog doesnt rest
+ */
+void System_PetWatchdog(void){
+    __asm__ __volatile__ ("wdr" ::: "memory");
+}
+

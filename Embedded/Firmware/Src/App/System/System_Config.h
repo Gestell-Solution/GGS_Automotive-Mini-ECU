@@ -10,8 +10,15 @@
  */
 #ifndef SYSTEM_CONFIG_H
 #define SYSTEM_CONFIG_H
-
+/**
+ * @def BOOT_TIMEOUT_MS
+ * @brief boot timeout
+ */
 #define BOOT_TIMEOUT_MS             500U
+/**
+ * @def WATCHDOG_TIMEOUT_2S
+ * @brief watchdog timeout
+ */
 #define WATCHDOG_TIMEOUT_2S         0x07U
 
 #endif
