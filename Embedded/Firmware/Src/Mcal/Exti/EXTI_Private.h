@@ -6,13 +6,13 @@
  * @details
  *    Contains register bit positions, masks, enums and the callback type of the EXTI driver.
  * @version
- *    1.0.0
+ *    1.1.0
  * @author
  *    Developer: Yasseen Ahmed EL-Sayed <yasseen.ahmed2005@gmail.com>
  * @author
  *    Reviewer:  Beshoy Esmat
  * @date
- *    2026-10-17
+ *    2026-11-30
  * @copyright
  *    Copyright (c) 2026 Gestell. All rights reserved.
  */
@@ -119,9 +119,15 @@ typedef void (*EXTI_Callback_t)(void);
  * @brief Defines an Interrupt Service Routine for a vector symbol.
  * @param Vector Vector symbol (INT4_vector .. INT7_vector).
  */
+#ifdef TEST
+#define EXTI_ISR(Vector) \
+    void Vector(void); \
+    void Vector(void)
+#else
 #define EXTI_ISR(Vector) \
     void Vector(void) __attribute__((signal, used)); \
     void Vector(void)
+#endif
 
 
 #endif /* EXTI_PRIVATE_H */
