@@ -75,7 +75,7 @@ void hBUZZER_UpdatePeriodic(uint16_t step_ms);
 /* Compatibility macros */
 #define Buzzer_Init()                  hBUZZER_Init()
 #define Buzzer_SetState(st)            hBUZZER_SetState((st))
-#define Buzzer_On(freq)                hBUZZER_On()
+#define Buzzer_On()                    hBUZZER_On()
 #define Buzzer_Off()                   hBUZZER_Off()
 #define Buzzer_Toggle()                hBUZZER_Toggle()
 #define Buzzer_GetState()              hBUZZER_GetState()
