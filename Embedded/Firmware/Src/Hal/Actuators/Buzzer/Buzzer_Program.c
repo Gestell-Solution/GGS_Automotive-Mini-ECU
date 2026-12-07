@@ -119,7 +119,7 @@ BuzzerState_t hBUZZER_GetState(void)
  */
 void hBUZZER_UpdatePeriodic(uint16_t step_ms)
 {
-    if ((step_ms == 0) | (g_buzzerControl.mode != BUZZER_MODE_BEEP) | g_buzzerControl.state != BUZZER_STATE_ON)
+    if ((step_ms == 0) || (g_buzzerControl.mode != BUZZER_MODE_BEEP) || g_buzzerControl.state != BUZZER_STATE_ON)
     {
         return;
     }
