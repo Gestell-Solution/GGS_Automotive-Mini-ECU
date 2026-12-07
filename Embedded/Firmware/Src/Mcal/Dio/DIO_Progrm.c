@@ -405,6 +405,9 @@ uint8_t mDIO_ReadGroup(DIO_GroupName_t GroupName)
         case GroupG:
             return PING_Reg;
             break;
+        default:
+            return Dio_Low;
+            break;
         }
     }
 }
