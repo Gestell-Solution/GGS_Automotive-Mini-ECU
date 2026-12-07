@@ -12,8 +12,9 @@
 
 
 #include "../../Common/Config.h"
+#include "../../Common/Definition.h"
 
-#if ModuleTimer2Enable == Enable 
+#if ModuleTimer2Enabled == Enable 
 
 #include "TIMER2_interface.h"
 /** 
