@@ -418,15 +418,15 @@
  * ========================================================================= */
 
 /** @brief EEPROM Address Register High byte */
-#define EEARH_Reg       _SetAddress8Bit(0x42U)
+#define EEARH_Reg       _SetAddress8Bit(0x3FU)
 
 /** @brief EEPROM Address Register Low byte */
-#define EEARL_Reg       _SetAddress8Bit(0x41U)
+#define EEARL_Reg       _SetAddress8Bit(0x3EU)
 
 /** @brief EEPROM Data Register */
-#define EEDR_Reg        _SetAddress8Bit(0x40U)
+#define EEDR_Reg        _SetAddress8Bit(0x3DU)
 
 /** @brief EEPROM Control Register */
-#define EECR_Reg        _SetAddress8Bit(0x3FU)
+#define EECR_Reg        _SetAddress8Bit(0x3CU)
 
 #endif /* _EMBEDDED_FIRMWARE_SRC_MCAL_ATMEGA128REGISTER_H */
