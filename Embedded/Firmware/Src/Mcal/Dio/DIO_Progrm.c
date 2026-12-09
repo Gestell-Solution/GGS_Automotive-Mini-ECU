@@ -1,8 +1,8 @@
 /**
  * @file DIO_Program.c
- * @author DEV salma mohamed mahmoud fouad(salmafouadothman@gmail.com) 
+ * @author DEV salma mohamed mahmoud fouad(salmafouadothman@gmail.com)
  * @author REV Abdulrahman Ali
- * @brief   The DIO driver implementation 
+ * @brief   The DIO driver implementation
  * @details Api used in dio driver like init pin or group
  *          write pin or group,read pin or group,toggle pin
  *          and lastly set pin high or low.
@@ -11,7 +11,7 @@
  * @copyright Copyright (c) 2026,GESTELL Company
  */
 
-#include"DIO_Interface.h"
+#include "DIO_Interface.h"
 
 /**
  * @brief Configures data direction (DIO_Input or DIO_Output) for an individual pin.
@@ -19,63 +19,68 @@
  * @param PinNo     Target pin index (Pin0 through Pin7).
  * @param DirectionState Desired direction (DIO_Input or DIO_Output).
  */
-void mDIO_InitPin(uint8_t GroupName, uint8_t PinNo, uint8_t DirectionState){
-    if(DirectionState==DIO_Output){
+void mDIO_InitPin(uint8_t GroupName, uint8_t PinNo, uint8_t DirectionState)
+{
+    if (DirectionState == DIO_Output)
+    {
         switch (GroupName)
         {
         case GroupA:
-            SetBit(DDRA_Reg,PinNo);
+            SetBit(DDRA_Reg, PinNo);
             break;
         case GroupB:
-            SetBit(DDRB_Reg,PinNo);
+            SetBit(DDRB_Reg, PinNo);
             break;
         case GroupC:
-            SetBit(DDRC_Reg,PinNo);
+            SetBit(DDRC_Reg, PinNo);
             break;
         case GroupD:
-            SetBit(DDRD_Reg,PinNo);
+            SetBit(DDRD_Reg, PinNo);
             break;
         case GroupE:
-            SetBit(DDRE_Reg,PinNo);
+            SetBit(DDRE_Reg, PinNo);
             break;
         case GroupF:
-            SetBit(DDRF_Reg,PinNo);
+            SetBit(DDRF_Reg, PinNo);
             break;
         case GroupG:
-         if(PinNo<=Pin4){
-            SetBit(DDRG_Reg,PinNo);
-         }
-            break;            
+            if (PinNo <= Pin4)
+            {
+                SetBit(DDRG_Reg, PinNo);
+            }
+            break;
         }
     }
-    else if(DirectionState==DIO_Input){
+    else if (DirectionState == DIO_Input)
+    {
         switch (GroupName)
         {
         case GroupA:
-            ClearBit(DDRA_Reg,PinNo);
+            ClearBit(DDRA_Reg, PinNo);
             break;
         case GroupB:
-            ClearBit(DDRB_Reg,PinNo);
+            ClearBit(DDRB_Reg, PinNo);
             break;
         case GroupC:
-            ClearBit(DDRC_Reg,PinNo);
+            ClearBit(DDRC_Reg, PinNo);
             break;
         case GroupD:
-            ClearBit(DDRD_Reg,PinNo);
+            ClearBit(DDRD_Reg, PinNo);
             break;
         case GroupE:
-            ClearBit(DDRE_Reg,PinNo);
+            ClearBit(DDRE_Reg, PinNo);
             break;
         case GroupF:
-            ClearBit(DDRF_Reg,PinNo);
+            ClearBit(DDRF_Reg, PinNo);
             break;
         case GroupG:
-         if(PinNo<=Pin4){
-            ClearBit(DDRG_Reg,PinNo);
-         }
-         break;            
-        }    
-   }
+            if (PinNo <= Pin4)
+            {
+                ClearBit(DDRG_Reg, PinNo);
+            }
+            break;
+        }
+    }
 }
 
 /**
@@ -84,63 +89,68 @@ void mDIO_InitPin(uint8_t GroupName, uint8_t PinNo, uint8_t DirectionState){
  * @param PinNo     Target pin index.
  * @param OutputValue Logic level to write (Dio_Low or Dio_High).
  */
-void mDIO_WritePin(uint8_t GroupName, uint8_t PinNo, uint8_t OutputValue){
-    if(OutputValue==Dio_High){
+void mDIO_WritePin(uint8_t GroupName, uint8_t PinNo, uint8_t OutputValue)
+{
+    if (OutputValue == Dio_High)
+    {
         switch (GroupName)
         {
         case GroupA:
-            SetBit(PORTA_Reg,PinNo);
+            SetBit(PORTA_Reg, PinNo);
             break;
         case GroupB:
-            SetBit(PORTB_Reg,PinNo);
+            SetBit(PORTB_Reg, PinNo);
             break;
         case GroupC:
-            SetBit(PORTC_Reg,PinNo);
+            SetBit(PORTC_Reg, PinNo);
             break;
         case GroupD:
-            SetBit(PORTD_Reg,PinNo);
+            SetBit(PORTD_Reg, PinNo);
             break;
         case GroupE:
-            SetBit(PORTE_Reg,PinNo);
+            SetBit(PORTE_Reg, PinNo);
             break;
         case GroupF:
-            SetBit(PORTF_Reg,PinNo);
+            SetBit(PORTF_Reg, PinNo);
             break;
         case GroupG:
-         if(PinNo<=Pin4){
-            SetBit(PORTG_Reg,PinNo);
-         }
-         break;            
+            if (PinNo <= Pin4)
+            {
+                SetBit(PORTG_Reg, PinNo);
+            }
+            break;
         }
     }
-    else if(OutputValue==Dio_Low){
+    else if (OutputValue == Dio_Low)
+    {
         switch (GroupName)
         {
         case GroupA:
-            ClearBit(PORTA_Reg,PinNo);
+            ClearBit(PORTA_Reg, PinNo);
             break;
         case GroupB:
-            ClearBit(PORTB_Reg,PinNo);
+            ClearBit(PORTB_Reg, PinNo);
             break;
         case GroupC:
-            ClearBit(PORTC_Reg,PinNo);
+            ClearBit(PORTC_Reg, PinNo);
             break;
         case GroupD:
-            ClearBit(PORTD_Reg,PinNo);
+            ClearBit(PORTD_Reg, PinNo);
             break;
         case GroupE:
-            ClearBit(PORTE_Reg,PinNo);
+            ClearBit(PORTE_Reg, PinNo);
             break;
         case GroupF:
-            ClearBit(PORTF_Reg,PinNo);
+            ClearBit(PORTF_Reg, PinNo);
             break;
         case GroupG:
-         if(PinNo<=Pin4){
-            ClearBit(PORTG_Reg,PinNo);
-         }
-         break;            
-        }    
-   }
+            if (PinNo <= Pin4)
+            {
+                ClearBit(PORTG_Reg, PinNo);
+            }
+            break;
+        }
+    }
 }
 
 /**
@@ -149,33 +159,39 @@ void mDIO_WritePin(uint8_t GroupName, uint8_t PinNo, uint8_t OutputValue){
  * @param PinNo     Target pin index.
  * @return uint8_t 1 (Dio_High) if HIGH, 0 (Dio_Low) if LOW.
  */
-uint8_t mDIO_ReadPin(uint8_t GroupName, uint8_t PinNo){
-    if((GroupName<=GroupG)&&(PinNo<=Pin7)){
-     switch (GroupName)
+uint8_t mDIO_ReadPin(uint8_t GroupName, uint8_t PinNo)
+{
+    if ((GroupName <= GroupG) && (PinNo <= Pin7))
+    {
+        switch (GroupName)
         {
         case GroupA:
-            return GetBit(PINA_Reg,PinNo);
+            return GetBit(PINA_Reg, PinNo);
             break;
         case GroupB:
-            return GetBit(PINB_Reg,PinNo);
+            return GetBit(PINB_Reg, PinNo);
             break;
         case GroupC:
-            return GetBit(PINC_Reg,PinNo);
+            return GetBit(PINC_Reg, PinNo);
             break;
         case GroupD:
-            return GetBit(PIND_Reg,PinNo);
+            return GetBit(PIND_Reg, PinNo);
             break;
         case GroupE:
-            return GetBit(PINE_Reg,PinNo);
+            return GetBit(PINE_Reg, PinNo);
             break;
         case GroupF:
-            return GetBit(PINF_Reg,PinNo);
+            return GetBit(PINF_Reg, PinNo);
             break;
         case GroupG:
-         if(PinNo<=Pin4){
-            return GetBit(PING_Reg,PinNo);
-         }
-            break;            
+            if (PinNo <= Pin4)
+            {
+                return GetBit(PING_Reg, PinNo);
+            }
+            break;
+        default:
+            return Dio_Low; // Return LOW for invalid group
+            break;
         }
     }
 }
@@ -185,34 +201,36 @@ uint8_t mDIO_ReadPin(uint8_t GroupName, uint8_t PinNo){
  * @param GroupName Target port group.
  * @param PinNo     Target pin index.
  */
-void mDIO_TogglePin(uint8_t GroupName, uint8_t PinNo){
-    if (GroupName<=GroupG)
+void mDIO_TogglePin(uint8_t GroupName, uint8_t PinNo)
+{
+    if (GroupName <= GroupG)
     {
         switch (GroupName)
         {
         case GroupA:
-            ToggleBit(PORTA_Reg,PinNo);
+            ToggleBit(PORTA_Reg, PinNo);
             break;
         case GroupB:
-            ToggleBit(PORTB_Reg,PinNo);
+            ToggleBit(PORTB_Reg, PinNo);
             break;
         case GroupC:
-            ToggleBit(PORTC_Reg,PinNo);
+            ToggleBit(PORTC_Reg, PinNo);
             break;
         case GroupD:
-            ToggleBit(PORTD_Reg,PinNo);
+            ToggleBit(PORTD_Reg, PinNo);
             break;
         case GroupE:
-            ToggleBit(PORTE_Reg,PinNo);
+            ToggleBit(PORTE_Reg, PinNo);
             break;
         case GroupF:
-            ToggleBit(PORTF_Reg,PinNo);
+            ToggleBit(PORTF_Reg, PinNo);
             break;
         case GroupG:
-         if(PinNo<=Pin4){
-            ToggleBit(PORTG_Reg,PinNo);
-         }
-         break;            
+            if (PinNo <= Pin4)
+            {
+                ToggleBit(PORTG_Reg, PinNo);
+            }
+            break;
         }
     }
 }
@@ -222,33 +240,35 @@ void mDIO_TogglePin(uint8_t GroupName, uint8_t PinNo){
  * @param GroupName Target port group.
  * @param PinNo     Target pin index.
  */
-void mDIO_SetPinHigh(uint8_t GroupName, uint8_t PinNo){
+void mDIO_SetPinHigh(uint8_t GroupName, uint8_t PinNo)
+{
     switch (GroupName)
+    {
+    case GroupA:
+        SetBit(PORTA_Reg, PinNo);
+        break;
+    case GroupB:
+        SetBit(PORTB_Reg, PinNo);
+        break;
+    case GroupC:
+        SetBit(PORTC_Reg, PinNo);
+        break;
+    case GroupD:
+        SetBit(PORTD_Reg, PinNo);
+        break;
+    case GroupE:
+        SetBit(PORTE_Reg, PinNo);
+        break;
+    case GroupF:
+        SetBit(PORTF_Reg, PinNo);
+        break;
+    case GroupG:
+        if (PinNo <= Pin4)
         {
-        case GroupA:
-            SetBit(PORTA_Reg,PinNo);
-            break;
-        case GroupB:
-            SetBit(PORTB_Reg,PinNo);
-            break;
-        case GroupC:
-            SetBit(PORTC_Reg,PinNo);
-            break;
-        case GroupD:
-            SetBit(PORTD_Reg,PinNo);
-            break;
-        case GroupE:
-            SetBit(PORTE_Reg,PinNo);
-            break;
-        case GroupF:
-            SetBit(PORTF_Reg,PinNo);
-            break;
-        case GroupG:
-         if(PinNo<=Pin4){
-            SetBit(PORTG_Reg,PinNo);
-         }
-            break;            
+            SetBit(PORTG_Reg, PinNo);
         }
+        break;
+    }
 }
 
 /**
@@ -256,33 +276,35 @@ void mDIO_SetPinHigh(uint8_t GroupName, uint8_t PinNo){
  * @param GroupName Target port group.
  * @param PinNo     Target pin index.
  */
-void mDIO_SetPinLow(uint8_t GroupName, uint8_t PinNo){
+void mDIO_SetPinLow(uint8_t GroupName, uint8_t PinNo)
+{
     switch (GroupName)
+    {
+    case GroupA:
+        ClearBit(PORTA_Reg, PinNo);
+        break;
+    case GroupB:
+        ClearBit(PORTB_Reg, PinNo);
+        break;
+    case GroupC:
+        ClearBit(PORTC_Reg, PinNo);
+        break;
+    case GroupD:
+        ClearBit(PORTD_Reg, PinNo);
+        break;
+    case GroupE:
+        ClearBit(PORTE_Reg, PinNo);
+        break;
+    case GroupF:
+        ClearBit(PORTF_Reg, PinNo);
+        break;
+    case GroupG:
+        if (PinNo <= Pin4)
         {
-        case GroupA:
-            ClearBit(PORTA_Reg,PinNo);
-            break;
-        case GroupB:
-            ClearBit(PORTB_Reg,PinNo);
-            break;
-        case GroupC:
-            ClearBit(PORTC_Reg,PinNo);
-            break;
-        case GroupD:
-            ClearBit(PORTD_Reg,PinNo);
-            break;
-        case GroupE:
-            ClearBit(PORTE_Reg,PinNo);
-            break;
-        case GroupF:
-            ClearBit(PORTF_Reg,PinNo);
-            break;
-        case GroupG:
-         if(PinNo<=Pin4){
-            ClearBit(PORTG_Reg,PinNo);
-         }
-            break;            
-        }    
+            ClearBit(PORTG_Reg, PinNo);
+        }
+        break;
+    }
 }
 
 /**
@@ -290,31 +312,32 @@ void mDIO_SetPinLow(uint8_t GroupName, uint8_t PinNo){
  * @param GroupName Target port group.
  * @param DirectionState Desired 8-bit direction mask (or DIO_Input / DIO_Output).
  */
-void mDIO_InitGroup(uint8_t GroupName, uint8_t DirectionState){
+void mDIO_InitGroup(uint8_t GroupName, uint8_t DirectionState)
+{
     switch (GroupName)
-      {
-      case GroupA:
-          DDRA_Reg=DirectionState;
-          break;
-      case GroupB:
-          DDRB_Reg=DirectionState;
-          break;
-      case GroupC:
-          DDRC_Reg=DirectionState;
-          break;
-      case GroupD:
-          DDRD_Reg=DirectionState;
-          break;
-      case GroupE:
-          DDRE_Reg=DirectionState;
-          break;
-      case GroupF:
-          DDRF_Reg=DirectionState;
-          break;
-      case GroupG:
-          DDRG_Reg=DirectionState;
-          break;            
-      }
+    {
+    case GroupA:
+        DDRA_Reg = DirectionState;
+        break;
+    case GroupB:
+        DDRB_Reg = DirectionState;
+        break;
+    case GroupC:
+        DDRC_Reg = DirectionState;
+        break;
+    case GroupD:
+        DDRD_Reg = DirectionState;
+        break;
+    case GroupE:
+        DDRE_Reg = DirectionState;
+        break;
+    case GroupF:
+        DDRF_Reg = DirectionState;
+        break;
+    case GroupG:
+        DDRG_Reg = DirectionState;
+        break;
+    }
 }
 
 /**
@@ -322,31 +345,32 @@ void mDIO_InitGroup(uint8_t GroupName, uint8_t DirectionState){
  * @param GroupName Target port group.
  * @param OutputValue 8-bit value to write to PORTx.
  */
-void mDIO_WriteGroup(DIO_GroupName_t GroupName, uint8_t OutputValue){
+void mDIO_WriteGroup(DIO_GroupName_t GroupName, uint8_t OutputValue)
+{
     switch (GroupName)
-        {
-        case GroupA:
-            PORTA_Reg=OutputValue;
-            break;
-        case GroupB:
-            PORTB_Reg=OutputValue;
-            break;
-        case GroupC:
-            PORTC_Reg=OutputValue;
-            break;
-        case GroupD:
-            PORTD_Reg=OutputValue;
-            break;
-        case GroupE:
-            PORTE_Reg=OutputValue;
-            break;
-        case GroupF:
-            PORTF_Reg=OutputValue;
-            break;
-        case GroupG:
-            PORTG_Reg=OutputValue;
-            break;            
-        }
+    {
+    case GroupA:
+        PORTA_Reg = OutputValue;
+        break;
+    case GroupB:
+        PORTB_Reg = OutputValue;
+        break;
+    case GroupC:
+        PORTC_Reg = OutputValue;
+        break;
+    case GroupD:
+        PORTD_Reg = OutputValue;
+        break;
+    case GroupE:
+        PORTE_Reg = OutputValue;
+        break;
+    case GroupF:
+        PORTF_Reg = OutputValue;
+        break;
+    case GroupG:
+        PORTG_Reg = OutputValue;
+        break;
+    }
 }
 
 /**
@@ -354,8 +378,10 @@ void mDIO_WriteGroup(DIO_GroupName_t GroupName, uint8_t OutputValue){
  * @param GroupName Target port group.
  * @return uint8_t Current 8-bit logic level from PINx.
  */
-uint8_t mDIO_ReadGroup(DIO_GroupName_t GroupName){
-    if(GroupName<=GroupG){
+uint8_t mDIO_ReadGroup(DIO_GroupName_t GroupName)
+{
+    if (GroupName <= GroupG)
+    {
         switch (GroupName)
         {
         case GroupA:
@@ -378,7 +404,10 @@ uint8_t mDIO_ReadGroup(DIO_GroupName_t GroupName){
             break;
         case GroupG:
             return PING_Reg;
-            break;            
+            break;
+        default:
+            return Dio_Low;
+            break;
         }
     }
 }
