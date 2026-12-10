@@ -94,5 +94,10 @@ void Fault_Temp_Clear(void);
  * @retval false Over-temperature fault is inactive.
  */
 bool Fault_Temp_IsActive(void);
+/**
+ * @fn Fault_TempTask
+ * @brief A void-type Task Wrapper for the Temp Module
+ */
+void Fault_TempTask(void);
 
 #endif /* FAULT_TEMP_H */

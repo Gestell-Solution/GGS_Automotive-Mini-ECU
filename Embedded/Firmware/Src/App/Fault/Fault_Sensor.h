@@ -154,4 +154,11 @@ void Fault_Sensor_Clear(void);
  */
 bool Fault_Sensor_IsActive(void);
 
+/**
+ * @fn Fault_Sensor_Task();
+ * @brief a void-type Task Wrapper for the Fault Module to be used in the Scheduler.
+ */
+
+ void Fault_Sensor_Task(void);
+
 #endif /* FAULT_SENSOR_H */

@@ -171,3 +171,11 @@ bool Fault_Sensor_IsActive(void)
 {
     return g_faultSensorControl.faultActive;
 }
+
+void Fault_Sensor_Task(void)
+{
+    uint16_t rawAdcTemp = g_faultSensorControl.rawAdcCounts[SENSOR_CH_TEMP];
+    uint16_t rawAdcBatt = g_faultSensorControl.rawAdcCounts[SENSOR_CH_BATT];
+
+    (void)Fault_Sensor_Monitor(rawAdcTemp, rawAdcBatt);
+}

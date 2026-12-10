@@ -145,4 +145,11 @@ void           Fault_Batt_Clear(void);
  
 bool           Fault_Batt_IsActive(void);
 
+/**
+ * @fn Fault Task
+ * @brief a void-Type with no arguments Task that Wrappes the Fault_Batt Module
+ */
+
+ void Fault_BatteryTask(void);
+
 #endif /* FAULT_BATT_H */

@@ -9,7 +9,6 @@
  * @copyright Copyright (c) 2026 Gestell. All rights reserved.
  */
 
-
 #include "../../../Common/Config.h"
 #include "../../../Common/Definition.h"
 #if ModuleFsmEnabled == Enable
@@ -35,14 +34,13 @@ ECUData_t g_ecuData;
  *        bind or register their handlers.
  */
 static const FSM_StateDescriptor_t g_fsmStateTable[FSM_NUM_STATES] =
-{
-    { StateOff,        State_OFF_OnEntry,        State_OFF_OnRun,       State_OFF_OnExit,       "OFF"        },
-    { StateStart,      State_START_OnEntry,      State_START_OnRun,     State_START_OnExit,     "START"      },
-    { StateRun,        State_RUN_OnEntry,        State_RUN_OnRun,       State_RUN_OnExit,       "RUN"        },
-    { StateDiagnostic, State_DIAG_OnEntry,       State_DIAG_OnRun,      State_DIAG_OnExit,      "DIAGNOSTIC" },
-    { StateFault,      State_FAULT_OnEntry,      State_FAULT_OnRun,     State_FAULT_OnExit,     "FAULT"      },
-    { StateSafeMode,   State_SAFE_MODE_OnEntry,  State_SAFE_MODE_OnRun, State_SAFE_MODE_OnExit, "SAFE_MODE"  }
-};
+    {
+        {StateOff, State_OFF_OnEntry, State_OFF_OnRun, State_OFF_OnExit, "OFF"},
+        {StateStart, State_START_OnEntry, State_START_OnRun, State_START_OnExit, "START"},
+        {StateRun, State_RUN_OnEntry, State_RUN_OnRun, State_RUN_OnExit, "RUN"},
+        {StateDiagnostic, State_DIAG_OnEntry, State_DIAG_OnRun, State_DIAG_OnExit, "DIAGNOSTIC"},
+        {StateFault, State_FAULT_OnEntry, State_FAULT_OnRun, State_FAULT_OnExit, "FAULT"},
+        {StateSafeMode, State_SAFE_MODE_OnEntry, State_SAFE_MODE_OnRun, State_SAFE_MODE_OnExit, "SAFE_MODE"}};
 
 /**
  * @brief  Validates whether a transition from currentState to targetState is permitted.
@@ -51,55 +49,54 @@ static bool FSM_IsTransitionLegal(EcuState_t currentState, EcuState_t targetStat
 {
     switch (currentState)
     {
-        case StateOff:
-            if (targetState == StateStart)
-            {
-                return True;
-            }
-            return False;
+    case StateOff:
+        if (targetState == StateStart)
+        {
+            return True;
+        }
+        return False;
 
-        case StateStart:
-            if ((targetState == StateRun) || (targetState == StateFault))
-            {
-                return True;
-            }
-            return False;
+    case StateStart:
+        if ((targetState == StateRun) || (targetState == StateFault))
+        {
+            return True;
+        }
+        return False;
 
-        case StateRun:
-            if ((targetState == StateOff) ||
-                (targetState == StateDiagnostic) ||
-                (targetState == StateFault))
-            {
-                return True;
-            }
-            return False;
+    case StateRun:
+        if ((targetState == StateOff) ||
+            (targetState == StateDiagnostic) ||
+            (targetState == StateFault))
+        {
+            return True;
+        }
+        return False;
 
-        case StateDiagnostic:
-            if ((targetState == StateRun) || (targetState == StateFault))
-            {
-                return True;
-            }
-            return False;
+    case StateDiagnostic:
+        if ((targetState == StateRun) || (targetState == StateFault))
+        {
+            return True;
+        }
+        return False;
 
-        case StateFault:
-            if (targetState == StateSafeMode)
-            {
-                return True;
-            }
-            return False;
+    case StateFault:
+        if (targetState == StateSafeMode)
+        {
+            return True;
+        }
+        return False;
 
-        case StateSafeMode:
-            if (targetState == StateOff)
-            {
-                return True;
-            }
-            return False;
+    case StateSafeMode:
+        if (targetState == StateOff)
+        {
+            return True;
+        }
+        return False;
 
-        default:
-            return False;
+    default:
+        return False;
     }
 }
-    
 
 void FSM_Init(void)
 {
@@ -204,7 +201,7 @@ bool FSM_IsState(ECU_State_t queryState)
         return False;
     }
 }
- // achieving AC-6
+// achieving AC-6
 const ECUData_t *FSM_GetECUData(void)
 {
     return &g_ecuData;

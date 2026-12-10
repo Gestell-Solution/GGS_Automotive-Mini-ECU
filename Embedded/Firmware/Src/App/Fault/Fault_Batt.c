@@ -238,3 +238,10 @@ bool Fault_Batt_IsActive(void)
 {
     return g_faultBattControl.faultActive;
 }
+
+
+void Fault_BatteryTask(){
+    float currentVoltage_V = hBATT_ReadVoltage_V();
+    
+    Fault_Batt_Monitor(currentVoltage_V);
+}
