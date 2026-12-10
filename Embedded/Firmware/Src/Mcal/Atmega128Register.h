@@ -257,13 +257,13 @@
 #define TCCR3C_Reg      _SetAddress8Bit(0x8CU)
 
 /** @brief Timer/Counter3 Register (16-bit, Extended I/O) */
-#define TCNT3_Reg       _SetAddress16Bit(0x8EU)
+#define TCNT3_Reg       _SetAddress16Bit(0x88U)
 
 /** @brief Timer/Counter3 Register High byte */
-#define TCNT3H_Reg      _SetAddress8Bit(0x8DU)
+#define TCNT3H_Reg      _SetAddress8Bit(0x89U)
 
 /** @brief Timer/Counter3 Register Low byte */
-#define TCNT3L_Reg      _SetAddress8Bit(0x8EU)
+#define TCNT3L_Reg      _SetAddress8Bit(0x88U)
 
 /** @brief Output Compare Register 3A (16-bit, Extended I/O) */
 #define OCR3A_Reg       _SetAddress16Bit(0x86U)
@@ -411,10 +411,13 @@
 #define TWAMR_Reg       _SetAddress8Bit(0x75U)
 
 /* =========================================================================
- * SECTION 14 — EEPROM Registers
+ * SECTION 14 — EEPROM & SPM Registers
  * =========================================================================
- * EEARH=0x3F ... wait: EEARH=0x22 (I/O=0x02), EEARL=0x21 (I/O=0x01)
- * Actual data-space: EEARH=0x42, EEARL=0x41, EEDR=0x40, EECR=0x3F
+ * Classic I/O (data-space = I/O + 0x20):
+ *   EEARH=0x3F (I/O 0x1F), EEARL=0x3E (I/O 0x1E),
+ *   EEDR=0x3D  (I/O 0x1D), EECR=0x3C  (I/O 0x1C)
+ * Extended I/O:
+ *   SPMCSR=0x68
  * ========================================================================= */
 
 /** @brief EEPROM Address Register High byte */
@@ -428,5 +431,8 @@
 
 /** @brief EEPROM Control Register */
 #define EECR_Reg        _SetAddress8Bit(0x3CU)
+
+/** @brief Store Program Memory Control and Status Register (Extended I/O) */
+#define SPMCSR_Reg      _SetAddress8Bit(0x68U)
 
 #endif /* _EMBEDDED_FIRMWARE_SRC_MCAL_ATMEGA128REGISTER_H */

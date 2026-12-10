@@ -15,6 +15,9 @@
 #include "../../Mcal/Timer2/TIMER2_interface.h"
 #include "../../Mcal/Usart0/Usart0_Interface.h"
 #include "../../Mcal/Exti/EXTI_Interface.h"
+#include "../../Mcal/Gie/GIE_Interface.h"
+#include "../../Mcal/Eeprom/EEPROM_Interface.h"
+#include "../../Mcal/Wdt/WDT_Interface.h"
 #include "../../Hal/Actuators/Buzzer/Buzzer_Interface.h"
 #include "../../Hal/Actuators/Fan/FAN_Interface.h"
 #include "../../Hal/Actuators/Led/LED_Interface.h"
@@ -39,32 +42,33 @@ static System_BootInfo_t systemBootInfo = {
 };
 /**
  * @fn System_EvaluateResetSource
- * @brief reset the MCUCSR register 
+ * @brief Captures reset reason from MCAL WDT and clears hardware reset flags.
  */
 static void System_EvaluateResetSource(void)
 {
-    /* Step 1: Read MCUCSR register */
-    uint8_t mcucsrValue = MCUCSR_Reg;
+    WDT_ResetSource_t source = mWDT_CaptureResetSource(1U);
 
-    /* Step 2: Clear MCUCSR register to prevent flag persistence */
-    MCUCSR_Reg = 0x00U;
-
-    /* Step 3: Decode reset reason */
-    if (mcucsrValue & (1U << 0U)) {
-        systemBootInfo.resetReason = RESET_REASON_POWER_ON;
-    } else if (mcucsrValue & (1U << 3U)) {
-        systemBootInfo.resetReason = RESET_REASON_WATCHDOG;
-        /* Critical: Disable WDT early to prevent reset cycling */
-        WDTCR_Reg |= (1U << 4U) | (1U << 3U);
-        WDTCR_Reg = 0x00U;
-    } else if (mcucsrValue & (1U << 2U)) {
-        systemBootInfo.resetReason = RESET_REASON_BROWNOUT;
-    } else if (mcucsrValue & (1U << 1U)) {
-        systemBootInfo.resetReason = RESET_REASON_EXTERNAL;
-    } else if (mcucsrValue & (1U << 4U)) {
-        systemBootInfo.resetReason = RESET_REASON_JTAG;
-    } else {
-        systemBootInfo.resetReason = RESET_REASON_UNKNOWN;
+    switch (source) {
+        case WDT_ResetSource_PowerOn:
+            systemBootInfo.resetReason = RESET_REASON_POWER_ON;
+            break;
+        case WDT_ResetSource_Watchdog:
+            systemBootInfo.resetReason = RESET_REASON_WATCHDOG;
+            /* Critical: Disable WDT early to prevent reset cycling */
+            mWDT_Disable();
+            break;
+        case WDT_ResetSource_BrownOut:
+            systemBootInfo.resetReason = RESET_REASON_BROWNOUT;
+            break;
+        case WDT_ResetSource_External:
+            systemBootInfo.resetReason = RESET_REASON_EXTERNAL;
+            break;
+        case WDT_ResetSource_Jtag:
+            systemBootInfo.resetReason = RESET_REASON_JTAG;
+            break;
+        default:
+            systemBootInfo.resetReason = RESET_REASON_UNKNOWN;
+            break;
     }
 }
 /**
@@ -149,6 +153,11 @@ void System_Init_MCAL(void)
      *    - Enable INT4 and INT5 mask bits in EIMSK
      */
     mEXTI_Init();
+
+    /* 8. Internal EEPROM:
+     *    - Ensure EERIE interrupt is disabled and driver state is initialized
+     */
+    (void)mEEPROM_Init();
 }
 
 /**
@@ -238,15 +247,11 @@ void System_Init_OS(void)
     Scheduler_AddTask(TASK_ID_HEARTBEAT,    1000U, 6U,"heartbeat");
     
     /* 5. Configure & Arm Hardware Watchdog Timer (Timeout = 2048 ms) */
-    /* Timed sequence: Set WDTOE and WDE, then write prescaler bits */
-
-    uint8_t sreg = SREG_Reg;
-    __asm__ __volatile__ ("cli" ::: "memory");
-    WDTCR_Reg = (1U << 4U) | (1U << 3U);
-    WDTCR_Reg = (1U << 3U) | (1U << 2U) | (1U << 1U) | (1U << 0U);
-    SREG_Reg = sreg;
-    
-    systemBootInfo.watchdogArmed = true;
+    if (mWDT_Enable((WDT_Timeout_t)WATCHDOG_TIMEOUT_2S) == WDT_Status_Ok) {
+        systemBootInfo.watchdogArmed = true;
+    } else {
+        systemBootInfo.watchdogArmed = false;
+    }
     
 }
 
@@ -317,27 +322,48 @@ void System_Init(void)
 }
 
 /**
+ * @fn System_GetResetReason
+ * @brief Returns the captured MCU reset reason.
+ */
+System_ResetReason_t System_GetResetReason(void)
+{
+    return systemBootInfo.resetReason;
+}
+
+/**
+ * @fn System_GetBootInfo
+ * @brief Returns read-only pointer to boot diagnostics structure.
+ */
+const System_BootInfo_t* System_GetBootInfo(void)
+{
+    return &systemBootInfo;
+}
+
+/**
  * @fn System_EmergencyHalt
  * @brief emegency halt
  */
 void System_EmergencyHalt(System_InitStatus_t errorReason)
 {
     /* 1. Disable global interrupts */
-    __asm__ __volatile__ ("cli" ::: "memory");
+    GIE_Disable();
 
     /* 2. Force all actuators into safe de-energized state */
     mTimer0_SetDutyCycle(0U);  /* Cut fan PWM */
-    mDIO_WritePin(GroupB, PIN4, 0U);
-    mDIO_WritePin(GroupD, PIN7, 0U); /* Buzzer OFF */
+    mDIO_WritePin(GroupB, Pin4, 0U);
+    mDIO_WritePin(GroupD, Pin7, 0U); /* Buzzer OFF */
 
     /* 3. Assert Warning LED solid */
     mDIO_WritePin(GroupD, Pin6, 1U); /* LED_WARNING ON */
-    mDIO_WritePin(GroupD, PIN4, 0U); /* LED_PWR OFF */
+    mDIO_WritePin(GroupD, Pin4, 0U); /* LED_PWR OFF */
 
     /* 4. Update system status */
     systemBootInfo.initStatus = errorReason;
 
     /* 5. Infinite hang to force hardware Watchdog reboot */
+    if (!systemBootInfo.watchdogArmed) {
+        (void)mWDT_Enable(WDT_Timeout_2048ms);
+    }
     while (1) {
         /* Do nothing; WDT will fire within 2048 ms */
     }
@@ -349,6 +375,6 @@ void System_EmergencyHalt(System_InitStatus_t errorReason)
  * @note if you are going to use system init active this so the watchdog doesnt rest
  */
 void System_PetWatchdog(void){
-    __asm__ __volatile__ ("wdr" ::: "memory");
+    mWDT_Refresh();
 }
 

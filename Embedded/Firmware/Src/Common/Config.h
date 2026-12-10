@@ -24,6 +24,8 @@
 #define ModuleUsart1Enabled   1
 #define ModuleExtiEnabled     1
 #define ModuleGieEnabled      1
+#define ModuleEepromEnabled   1
+#define ModuleWdtEnabled      1
 /** @} */
 
 /**

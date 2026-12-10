@@ -214,6 +214,11 @@ void Scheduler_Run(void)
     {
         g_overrunDetected = true;
     }
+
+#if ModuleWdtEnabled == Enable
+    /* Refresh hardware Watchdog Timer at the end of each dispatch cycle */
+    mWDT_Refresh();
+#endif
 }
 
 /**
