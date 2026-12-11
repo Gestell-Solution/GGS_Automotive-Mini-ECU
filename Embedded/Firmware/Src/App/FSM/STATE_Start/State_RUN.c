@@ -150,11 +150,7 @@ void State_RUN_OnExit(void)
 
     /* 2. Clear pending ignition event flags on exit from STATE_OFF */
     Event_Clear(EVENT_DIAG_REQ | EVENT_IGNITION_OFF);
-     /** @details ADC Task is a Part from FSM_RUN(); Task */
-    // Scheduler_DisableTask("ADC");
-    // Scheduler_DisableTask("lcd refresh");
-    /** @todo V2 TELE */
-    // Scheduler_DisableTask("TELE");
+
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
     hLED_SetState(LED_POWER_GREEN, LED_STATE_OFF);
     hLCD_Clear();
