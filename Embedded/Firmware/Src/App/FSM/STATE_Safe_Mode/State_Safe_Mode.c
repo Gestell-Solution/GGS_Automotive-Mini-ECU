@@ -16,6 +16,7 @@
 #include "../CORE/FSM_Interface.h"
 #include "../../DTC/DTC_Manager_Interface.h"
 #include "State_Safe_Mode.h"
+#include "../../../Mcal/Exti/EXTI_Interface.h"
 
 #if ModuleFsmEnabled == Enable
 
@@ -26,6 +27,13 @@ static SafeModeControlBlock_t g_safeModeControl;
  * @details Latches the active DTC, captures entry timestamp, enforces emergency
  *          actuator fail-safes, and alerts the user on LCD.
  */
+
+ static void Reset_CallBack()
+{
+    Event_Set(EVENT_FAULT_RESET);
+}
+
+
 void State_FAULT_OnEntry(void)
 {
     /**
@@ -39,12 +47,13 @@ void State_FAULT_OnEntry(void)
     /**
      * Sending the latched DTC to EEPROM for persistent logging, along with the current uptime in seconds.
      */
-    DTC_Log(g_safeModeControl.lockedDTC, Scheduler_GetUptime_s(),0);
+    DTC_Log(g_safeModeControl.lockedDTC, Scheduler_GetUptime_s(), 0);
     /**
      * Turning on the buzzer and red warning LED to alert the user of the fault condition.
      */
     hBUZZER_SetBeep(BUZZER_STATE_ON);
     hLED_SetState(LED_WARNING_YELLOW, LED_STATE_ON);
+    mEXTI_SetCallback(EXTI_Line_INT7, Reset_CallBack);
 }
 
 /**
@@ -75,8 +84,12 @@ void State_FAULT_OnExit(void)
  * @details Configures degraded limp-home actuator limits and updates LCD status
  *          to indicate Safe Mode operation.
  */
+
+
+
 void State_SAFE_MODE_OnEntry(void)
 {
+
     /**
      * Enforce emergency cooling
      */
@@ -175,6 +188,8 @@ void State_SAFE_MODE_OnExit(void)
      * Clear internal control block
      */
     g_safeModeControl.lockedDTC = DTC_NONE;
+    mEXTI_SetCallback(EXTI_Line_INT7, NULL);
+    Event_Clear(EVENT_FAULT_RESET);
 }
 
 /**
