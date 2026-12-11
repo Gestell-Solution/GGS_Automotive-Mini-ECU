@@ -22,6 +22,8 @@
 #include "../../../App/FSM/STATE_Start/State_RUN.h"
 #include "../../../App/FSM/STATE_Safe_Mode/State_Safe_Mode.h"
 #include "../../../App/FSM/STATE_Diag/State_DIAG.h"
+#include "../../../Hal/Sensors/LM35/LM35_Interface.h"
+#include "../../../Hal/Sensors/Batt/BATT_Interface.h"
 
 /**
  * @brief Centralized runtime telemetry and state record for the ECU.
@@ -161,7 +163,7 @@ Std_ReturnType FSM_Transition(ECU_State_t targetState)
 
 void FSM_Run(void)
 {
-    // fetch sctive state descriptor
+    // fetch active state descriptor
     const FSM_StateDescriptor_t *desc = &g_fsmStateTable[g_ecuData.currentState];
 
     // update time metric
@@ -222,6 +224,14 @@ void FSM_UpdateCommsStatus(bool btActive, bool wifiActive)
 {
     g_ecuData.btConnected = btActive;
     g_ecuData.wifiConnected = wifiActive;
+}
+
+void FSM_SampleTask()
+{
+    float temp = hLM35_ReadTemp_C();
+    float volt = hBATT_GetLastVoltage_V();
+    FSM_UpdateSensors(temp, volt);
+    FSM_UpdateActuators(hFAN_GetSpeed());
 }
 
 #endif
