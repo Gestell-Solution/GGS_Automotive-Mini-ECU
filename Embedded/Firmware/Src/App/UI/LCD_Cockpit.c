@@ -468,7 +468,7 @@ void LCD_Cockpit_RenderSafeModeScreen(void)
     }
 
     LCD_Cockpit_SetRowString(2U, "COOLING FAN: 100% PW");
-    LCD_Cockpit_SetRowString(3U, "PRESS INT5 TO RESET ");
+    LCD_Cockpit_SetRowString(3U, "PRESS INT7 TO RESET ");
 }
 
 
