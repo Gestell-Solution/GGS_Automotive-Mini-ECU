@@ -55,7 +55,6 @@ void State_START_OnEntry(void)
     hLCD_Init();
     hFAN_Init(); /* Initializes and sets speed to zero */
     hLED_Init();
-    Scheduler_Init();
 
     /* Initialize control block flags and counters */
     g_startControl.startEntryTimestamp_ms = Scheduler_GetUptime_ms();

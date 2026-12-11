@@ -25,6 +25,7 @@
 #include "../../../Hal/Sensors/Batt/BATT_Interface.h"
 #include "../../../App/DTC/DTC_Manager_Interface.h"
 #include "../../../Mcal/Exti/EXTI_Interface.h"
+#include "../../../App/Fault/Fault_Temp.h"
 
 /** @brief Bitmask storing consumed events during STATE_RUN execution. */
 static EventMask_t evt = (EventMask_t)EVENT_NONE;
@@ -102,11 +103,20 @@ void State_RUN_OnRun(void)
     {
         if (!DTC_IsStored(DtcF002BatteryFault))
         {
-            DTC_Log(DtcF002BatteryFault, Scheduler_GetUptime_s(), hBATT_GetLastRawADC());
+            DTC_Log(DtcF002BatteryFault, Scheduler_GetUptime_s(), (int16_t)volt);
             FSM_Transition(StateFault);
         }
     }
-    
+    if (g_temp > FAULT_TEMP_THRESHOLD_MAX)
+    {
+        if (!DTC_IsStored(DtcF001OverTemp))
+        {
+            DTC_Log(DtcF001OverTemp, Scheduler_GetUptime_s(), (int16_t)g_temp);
+            FSM_Transition(StateFault);
+        }
+    }
+
+
     /* Check for shutdown or diagnostic transition requests */
     evt = Event_Consume(EVENT_IGNITION_OFF | EVENT_DIAG_REQ);
     if (evt & EVENT_IGNITION_OFF)
@@ -140,10 +150,11 @@ void State_RUN_OnExit(void)
 
     /* 2. Clear pending ignition event flags on exit from STATE_OFF */
     Event_Clear(EVENT_DIAG_REQ | EVENT_IGNITION_OFF);
-
-    Scheduler_DisableTask("ADC");
-    Scheduler_DisableTask("LCD");
-    Scheduler_DisableTask("TELE");
+     /** @details ADC Task is a Part from FSM_RUN(); Task */
+    // Scheduler_DisableTask("ADC");
+    // Scheduler_DisableTask("lcd refresh");
+    /** @todo V2 TELE */
+    // Scheduler_DisableTask("TELE");
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
     hLED_SetState(LED_POWER_GREEN, LED_STATE_OFF);
     hLCD_Clear();
