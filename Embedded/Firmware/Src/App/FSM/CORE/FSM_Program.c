@@ -232,6 +232,10 @@ void FSM_SampleTask()
     float volt = hBATT_GetLastVoltage_V();
     FSM_UpdateSensors(temp, volt);
     FSM_UpdateActuators(hFAN_GetSpeed());
+    if (FSM_GetState() == StateRun)
+    {
+        hFAN_SetSpeedFromTemp(temp);
+    }
 }
 
 #endif

@@ -208,10 +208,8 @@ void System_Init_HAL(void)
      */
     hLM35_Init();
 
-#if 0
     hBATT_Init();
 
-#endif
 /* 5. Communication Bridges:
  *    - Bind USART0 interrupt buffers to Bluetooth RingBuffer
  *    - Bind USART1 interrupt buffers to Wi-Fi RingBuffer
@@ -251,7 +249,7 @@ void System_Init_OS(void)
     Scheduler_AddTask(System_PetWatchdog, 1500U, 5U, "pet watchdog");
     /** @todo V2 TELEMETRY */
     // Scheduler_AddTask(TASK_ID_TELEMETRY,    500U,  5U,"telementry");
-    // Scheduler_AddTask(TASK_ID_HEARTBEAT, 1000U, 6U, "heartbeat"); // FSM RUN Will DO
+    // Scheduler_AddTask(TASK_ID_HEARTBEAT, 1000U, 6U, "heartbeat"); // FSM RUN Will DO /** @todo Remove this line */
 
     /* 5. Configure & Arm Hardware Watchdog Timer (Timeout = 2048 ms) */
     if (mWDT_Enable((WDT_Timeout_t)WATCHDOG_TIMEOUT_2S) == WDT_Status_Ok)
@@ -301,6 +299,9 @@ void System_Init_APP(void)
      */
     FSM_Init();
     State_OFF_OnEntry();
+    Fault_Batt_Init();
+    Fault_Temp_Init();
+    Fault_Sensor_Init();
 }
 
 /**

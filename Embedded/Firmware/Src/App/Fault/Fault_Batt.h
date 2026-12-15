@@ -152,4 +152,7 @@ bool           Fault_Batt_IsActive(void);
 
  void Fault_BatteryTask(void);
 
+ void Fault_Batt_Reset(void);
+
+
 #endif /* FAULT_BATT_H */

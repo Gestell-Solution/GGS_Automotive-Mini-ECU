@@ -17,7 +17,9 @@
 #include "../../DTC/DTC_Manager_Interface.h"
 #include "State_Safe_Mode.h"
 #include "../../../Mcal/Exti/EXTI_Interface.h"
-
+#include "../../Fault/Fault_Batt.h"
+#include "../../Fault/Fault_Sensor.h"
+#include "../../Fault/Fault_Temp.h"
 #if ModuleFsmEnabled == Enable
 
 static SafeModeControlBlock_t g_safeModeControl;
@@ -28,29 +30,19 @@ static SafeModeControlBlock_t g_safeModeControl;
  *          actuator fail-safes, and alerts the user on LCD.
  */
 
- static void Reset_CallBack()
+static void Reset_CallBack(void)
 {
     Event_Set(EVENT_FAULT_RESET);
 }
 
-
 void State_FAULT_OnEntry(void)
 {
-    /**
-     * Upon entering STATE_FAULT, the system immediately records the current
-     */
+    g_safeModeControl.resetSignalReceived = false;
+    g_safeModeControl.recoveryConditionsMet = false;
     g_safeModeControl.faultEntryTimestamp_ms = Scheduler_GetUptime_ms();
-    /**
-     * The active Diagnostic Trouble Code (DTC) is latched into the control block
-     */
     g_safeModeControl.lockedDTC = g_ecuData.activeDTC;
-    /**
-     * Sending the latched DTC to EEPROM for persistent logging, along with the current uptime in seconds.
-     */
+
     DTC_Log(g_safeModeControl.lockedDTC, Scheduler_GetUptime_s(), 0);
-    /**
-     * Turning on the buzzer and red warning LED to alert the user of the fault condition.
-     */
     hBUZZER_SetBeep(BUZZER_STATE_ON);
     hLED_SetState(LED_WARNING_YELLOW, LED_STATE_ON);
     mEXTI_SetCallback(EXTI_Line_INT7, Reset_CallBack);
@@ -63,10 +55,15 @@ void State_FAULT_OnEntry(void)
  */
 void State_FAULT_OnRun(void)
 {
-    /**
-     * The system Auto transitions to STATE_SAFE_MODE after a 5-second stabilization period in STATE_FAULT.
-     */
-    FSM_Transition(STATE_SAFE_MODE);
+    if (Event_Consume(EVENT_FAULT_RESET) & EVENT_FAULT_RESET)
+    {
+        g_safeModeControl.resetSignalReceived = true;
+    }
+
+    if (State_SAFE_MODE_IsRecoveryAllowed() == True)
+    {
+        (void)FSM_Transition(STATE_SAFE_MODE);
+    }
 }
 
 /**
@@ -84,8 +81,6 @@ void State_FAULT_OnExit(void)
  * @details Configures degraded limp-home actuator limits and updates LCD status
  *          to indicate Safe Mode operation.
  */
-
-
 
 void State_SAFE_MODE_OnEntry(void)
 {
@@ -121,50 +116,26 @@ void State_SAFE_MODE_OnEntry(void)
  */
 void State_SAFE_MODE_OnRun(void)
 {
-    /**
-     * Check Barrier 1 (Physical Parameter Recovery with Hysteresis)
-     */
-    if (g_safeModeControl.lockedDTC == DtcF001OverTemp)
-    {
-        if (g_ecuData.engineTemp_C < SAFE_MODE_TEMP_RECOVERY_C)
-        {
-            g_safeModeControl.recoveryConditionsMet = true;
-        }
-        else
-        {
-            g_safeModeControl.recoveryConditionsMet = false;
-        }
-    }
-    /**
-     * check on BATT Voltage Recovery with Hysteresis
-     */
-    if (g_safeModeControl.lockedDTC == DtcF002BatteryFault)
-    {
-        if (g_ecuData.batteryVoltage_V >= 12.0f && g_ecuData.batteryVoltage_V <= 14.0f)
-        {
-            g_safeModeControl.recoveryConditionsMet = true;
-        }
-        else
-        {
-            g_safeModeControl.recoveryConditionsMet = false;
-        }
-    }
-    /**
-     * Check Barrier 2 (Reset Signal Received)
-     */
-    EventMask_t evt = Event_Consume(EVENT_FAULT_RESET);
-    if (evt & EVENT_FAULT_RESET)
+    if (Event_Consume(EVENT_FAULT_RESET) & EVENT_FAULT_RESET)
     {
         g_safeModeControl.resetSignalReceived = true;
     }
-    /**
-     * If both recovery conditions are met, transition back to STATE_RUN
-     */
-    if (g_safeModeControl.recoveryConditionsMet == true && g_safeModeControl.resetSignalReceived == true)
+
+    if (State_SAFE_MODE_IsRecoveryAllowed() == True)
     {
-        DTC_Clear(g_safeModeControl.lockedDTC);
+        DtcCode_t locked = g_safeModeControl.lockedDTC;
+
+        if (locked != DtcNone)
+        {
+            DTC_Clear(locked);
+        }
+
+        for (uint8_t i = 0U; (i < 8U) && (DTC_GetActiveCode() != DtcNone); i++)
+        {
+            DTC_Clear(DTC_GetActiveCode());
+        }
+
         FSM_Transition(STATE_OFF);
-        return;
     }
 }
 
@@ -188,8 +159,12 @@ void State_SAFE_MODE_OnExit(void)
      * Clear internal control block
      */
     g_safeModeControl.lockedDTC = DTC_NONE;
-    mEXTI_SetCallback(EXTI_Line_INT7, NULL);
+    g_ecuData.activeDTC = DTC_NONE;
+    mEXTI_SetCallback((uint8_t)EXTI_Line_INT7, Null);
     Event_Clear(EVENT_FAULT_RESET);
+    Fault_Batt_Reset(); /** @todo needs to be checked all 3 */
+    Fault_TempReset();
+    Fault_Sensor_Reset();
 }
 
 /**
@@ -200,18 +175,9 @@ void State_SAFE_MODE_OnExit(void)
  */
 uint8_t State_SAFE_MODE_IsRecoveryAllowed(void)
 {
-    /**
-     * Check if both recovery conditions are met: physical parameter recovery and reset signal received
-     * Returns 1 (true) if both conditions are satisfied, otherwise returns 0 (false).
-     */
-    if ((g_safeModeControl.recoveryConditionsMet == True) && (g_safeModeControl.resetSignalReceived == True))
-    {
-        return True;
-    }
-    else
-    {
-        return False;
-    }
+    g_safeModeControl.recoveryConditionsMet = (g_ecuData.batteryVoltage_V >= BatteryVoltageMin) && (g_ecuData.batteryVoltage_V <= BatteryVoltageMax) && (g_ecuData.engineTemp_C < EngineTempMax);
+
+    return (g_safeModeControl.recoveryConditionsMet && g_safeModeControl.resetSignalReceived);
 }
 
 #endif

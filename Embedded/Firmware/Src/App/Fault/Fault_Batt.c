@@ -17,14 +17,15 @@
 #include "../../Common/Definition.h"
 #include "../FSM/CORE/FSM_Interface.h"
 #include "../../OS/Schedular/Scheduler_Interface.h"
+#include "../../Hal/Sensors/Batt/BATT_Interface.h"
 
 /* Private definitions */
 
 /** @brief Required recovery voltage stability duration in milliseconds. */
-#define FAULT_BATT_RECOVERY_STABLE_TIME_MS    200U
+#define FAULT_BATT_RECOVERY_STABLE_TIME_MS 200U
 
 /** @brief Indicates that the recovery timer has started. */
-#define FAULT_BATT_RECOVERY_ACTIVE_FLAG       0xFFU
+#define FAULT_BATT_RECOVERY_ACTIVE_FLAG 0xFFU
 
 /* External dependencies */
 extern ECUData_t g_ecuData;
@@ -32,7 +33,6 @@ extern ECUData_t g_ecuData;
 
 /** @brief Battery fault detector control block. */
 static FaultBattControlBlock_t g_faultBattControl;
-
 
 /**
  * @fn Fault_Batt_Init
@@ -42,13 +42,12 @@ static FaultBattControlBlock_t g_faultBattControl;
  */
 void Fault_Batt_Init(void)
 {
-    g_faultBattControl.currentVoltage_V      = 12.6f;
-    g_faultBattControl.underVoltTripCounter  = 0U;
-    g_faultBattControl.overVoltTripCounter   = 0U;
-    g_faultBattControl.faultActive           = false;
+    g_faultBattControl.currentVoltage_V = 12.6f;
+    g_faultBattControl.underVoltTripCounter = 0U;
+    g_faultBattControl.overVoltTripCounter = 0U;
+    g_faultBattControl.faultActive = false;
     g_faultBattControl.faultTripTimestamp_ms = 0U;
 }
-
 
 /**
  * @fn Fault_Batt_Monitor
@@ -92,7 +91,7 @@ bool Fault_Batt_Monitor(float currentVoltage_V)
     else
     {
         g_faultBattControl.underVoltTripCounter = 0U;
-        g_faultBattControl.overVoltTripCounter  = 0U;
+        g_faultBattControl.overVoltTripCounter = 0U;
 
         return false;
     }
@@ -102,7 +101,6 @@ bool Fault_Batt_Monitor(float currentVoltage_V)
         (g_faultBattControl.overVoltTripCounter >=
          FAULT_BATT_DEBOUNCE_CYCLES))
     {
-        g_faultBattControl.faultActive = true;
 
         g_faultBattControl.faultTripTimestamp_ms =
             Scheduler_GetUptime_ms();
@@ -112,14 +110,16 @@ bool Fault_Batt_Monitor(float currentVoltage_V)
 
         g_ecuData.activeDTC = DtcF002BatteryFault;
 
-        (void)FSM_Transition(StateSafeMode);
+        if (FSM_Transition(StateFault) == True)
+        {
+            g_faultBattControl.faultActive = true;
+        }
 
         return true;
     }
 
     return false;
 }
-
 
 /**
  * @fn Fault_Batt_IsRecoveryAllowed
@@ -173,7 +173,6 @@ bool Fault_Batt_IsRecoveryAllowed(float currentVoltage_V)
     return false;
 }
 
-
 /**
  * @fn Fault_Batt_Clear
  * @brief Clears the battery fault after successful recovery.
@@ -217,9 +216,9 @@ void Fault_Batt_Clear(void)
         return;
     }
 
-    g_faultBattControl.underVoltTripCounter  = 0U;
-    g_faultBattControl.overVoltTripCounter   = 0U;
-    g_faultBattControl.faultActive           = false;
+    g_faultBattControl.underVoltTripCounter = 0U;
+    g_faultBattControl.overVoltTripCounter = 0U;
+    g_faultBattControl.faultActive = false;
     g_faultBattControl.faultTripTimestamp_ms = 0U;
 
     if (g_ecuData.activeDTC == DtcF002BatteryFault)
@@ -227,7 +226,6 @@ void Fault_Batt_Clear(void)
         g_ecuData.activeDTC = DtcNone;
     }
 }
-
 
 /**
  * @fn Fault_Batt_IsActive
@@ -239,9 +237,17 @@ bool Fault_Batt_IsActive(void)
     return g_faultBattControl.faultActive;
 }
 
-
-void Fault_BatteryTask(){
+void Fault_BatteryTask()
+{
     float currentVoltage_V = hBATT_ReadVoltage_V();
-    
+
     Fault_Batt_Monitor(currentVoltage_V);
+}
+
+void Fault_Batt_Reset(void) /** @todo Check with Clear */
+{
+    g_faultBattControl.underVoltTripCounter  = 0U;
+    g_faultBattControl.overVoltTripCounter   = 0U;
+    g_faultBattControl.faultActive           = false;
+    g_faultBattControl.faultTripTimestamp_ms = 0U;
 }

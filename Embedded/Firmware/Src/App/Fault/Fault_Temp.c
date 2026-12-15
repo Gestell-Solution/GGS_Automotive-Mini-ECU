@@ -17,6 +17,7 @@
 
 #include "Fault_Temp.h"
 #include "../../Common/Definition.h"
+#include "../../Hal/Sensors/LM35/LM35_Interface.h"
 /**
  * @todo Replace temporary extern declarations with official module headers
  *       once integrated:
@@ -109,13 +110,15 @@ bool Fault_Temp_Monitor(float currentTemp_C)
 
         if (g_faultTempControl.overTempTripCounter >= FAULT_TEMP_DEBOUNCE_CYCLES)
         {
-            g_faultTempControl.faultActive = true;
             g_faultTempControl.faultTripTimestamp_ms = Scheduler_GetUptime_ms();
             g_ecuData.activeDTC = DtcF001OverTemp;
 
             hFAN_ForceMax();
 
-            FSM_Transition(StateFault);
+            if (FSM_Transition(StateFault) == True)
+            {
+                g_faultTempControl.faultActive = true;
+            }
 
             return true;
         }
@@ -196,4 +199,12 @@ void Fault_TempTask()
 {
     float currentTemp_C = hLM35_ReadTemp_C();
     Fault_Temp_Monitor(currentTemp_C);
+}
+
+void Fault_TempReset(void) /** @todo Check with Clear */
+{
+    g_faultTempControl.currentTemp_C = 0.0f;
+    g_faultTempControl.overTempTripCounter = 0U;
+    g_faultTempControl.faultActive = false;
+    g_faultTempControl.faultTripTimestamp_ms = 0U;
 }
