@@ -182,14 +182,3 @@ void Fault_Sensor_Task(void)
     (void)Fault_Sensor_Monitor(rawAdcTemp, rawAdcBatt);
 }
 
-void Fault_Sensor_Reset(void) /** @todo Check with Clear */
-{
-    uint8_t ch;
-    for (ch = 0U; ch < FAULT_SENSOR_NUM_CHANNELS; ch++)
-    {
-        g_faultSensorControl.rawAdcCounts[ch] = 512U;
-        g_faultSensorControl.discTripCounter[ch] = 0U;
-        g_faultSensorControl.channelFaultActive[ch] = false;
-    }
-    g_faultSensorControl.faultActive = false;
-}

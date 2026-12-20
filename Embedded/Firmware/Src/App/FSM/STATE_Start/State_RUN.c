@@ -93,31 +93,6 @@ void State_RUN_OnRun(void)
         g_lastHeartbeatToggle_ms = now_ms;
         hLED_Toggle(LED_POWER_GREEN);
     }
-
-    // g_temp = hLM35_ReadTemp_C();
-    // hFAN_SetSpeedFromTemp(g_temp);
-
-    // float volt = hBATT_GetLastVoltage_V();
-    // if (volt < BATT_VOLTAGE_MIN_V || volt > BATT_VOLTAGE_MAX_V)
-    // {
-    //     if (!DTC_IsStored(DtcF002BatteryFault))
-    //     {
-    //         DTC_Log(DtcF002BatteryFault, Scheduler_GetUptime_s(), (int16_t)volt);
-    //     }
-    //     g_ecuData.activeDTC = DtcF002BatteryFault;
-    //     FSM_Transition(StateFault);
-    // }
-    // if (g_temp > FAULT_TEMP_THRESHOLD_MAX)
-    // {
-    //     if (!DTC_IsStored(DtcF001OverTemp))
-    //     {
-    //         DTC_Log(DtcF001OverTemp, Scheduler_GetUptime_s(), (int16_t)g_temp);
-    //     }
-    //     g_ecuData.activeDTC = DtcF001OverTemp;
-
-    //     FSM_Transition(StateFault);
-    // } 
- /** @todo Remove the upper commented Block */
  
     /* Check for shutdown or diagnostic transition requests */
     evt = Event_Consume(EVENT_IGNITION_OFF | EVENT_DIAG_REQ);

@@ -100,6 +100,5 @@ bool Fault_Temp_IsActive(void);
  */
 void Fault_TempTask(void);
 
-void Fault_TempReset(void);
 
 #endif /* FAULT_TEMP_H */

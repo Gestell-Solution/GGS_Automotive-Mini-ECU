@@ -161,7 +161,6 @@ bool Fault_Sensor_IsActive(void);
 
  void Fault_Sensor_Task(void);
 
- void Fault_Sensor_Reset(void);
 
  
 #endif /* FAULT_SENSOR_H */

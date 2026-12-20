@@ -244,10 +244,3 @@ void Fault_BatteryTask()
     Fault_Batt_Monitor(currentVoltage_V);
 }
 
-void Fault_Batt_Reset(void) /** @todo Check with Clear */
-{
-    g_faultBattControl.underVoltTripCounter  = 0U;
-    g_faultBattControl.overVoltTripCounter   = 0U;
-    g_faultBattControl.faultActive           = false;
-    g_faultBattControl.faultTripTimestamp_ms = 0U;
-}

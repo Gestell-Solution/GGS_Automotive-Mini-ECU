@@ -18,14 +18,7 @@
 #include "Fault_Temp.h"
 #include "../../Common/Definition.h"
 #include "../../Hal/Sensors/LM35/LM35_Interface.h"
-/**
- * @todo Replace temporary extern declarations with official module headers
- *       once integrated:
- *       - Remove temporary struct/extern definitions and include the official
- *         shared ECU data header for g_ecuData.
- *       - Include Scheduler header for Scheduler_GetUptime_ms().
- *       - Include Fan/FSM headers for hFAN_ForceMax() and FSM_Transition().
- */
+
 #include "../FSM/CORE/FSM_Interface.h"
 #include "../../OS/Schedular/Scheduler_Interface.h"
 #include "../../Hal/Actuators/Fan/FAN_Interface.h"
@@ -201,10 +194,3 @@ void Fault_TempTask()
     Fault_Temp_Monitor(currentTemp_C);
 }
 
-void Fault_TempReset(void) /** @todo Check with Clear */
-{
-    g_faultTempControl.currentTemp_C = 0.0f;
-    g_faultTempControl.overTempTripCounter = 0U;
-    g_faultTempControl.faultActive = false;
-    g_faultTempControl.faultTripTimestamp_ms = 0U;
-}

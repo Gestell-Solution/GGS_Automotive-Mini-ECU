@@ -249,7 +249,6 @@ void System_Init_OS(void)
     Scheduler_AddTask(System_PetWatchdog, 1500U, 5U, "pet watchdog");
     /** @todo V2 TELEMETRY */
     // Scheduler_AddTask(TASK_ID_TELEMETRY,    500U,  5U,"telementry");
-    // Scheduler_AddTask(TASK_ID_HEARTBEAT, 1000U, 6U, "heartbeat"); // FSM RUN Will DO /** @todo Remove this line */
 
     /* 5. Configure & Arm Hardware Watchdog Timer (Timeout = 2048 ms) */
     if (mWDT_Enable((WDT_Timeout_t)WATCHDOG_TIMEOUT_2S) == WDT_Status_Ok)

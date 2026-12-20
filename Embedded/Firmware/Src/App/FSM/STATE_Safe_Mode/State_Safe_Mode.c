@@ -162,9 +162,9 @@ void State_SAFE_MODE_OnExit(void)
     g_ecuData.activeDTC = DTC_NONE;
     mEXTI_SetCallback((uint8_t)EXTI_Line_INT7, Null);
     Event_Clear(EVENT_FAULT_RESET);
-    Fault_Batt_Reset(); /** @todo needs to be checked all 3 */
-    Fault_TempReset();
-    Fault_Sensor_Reset();
+    Fault_Batt_Clear(); 
+    Fault_Temp_Clear();
+    Fault_Sensor_Clear();
 }
 
 /**
