@@ -30,6 +30,7 @@
 #include "../../Mcal/Timer2/TIMER2_interface.h"
 
 #include "../../Mcal/Gie/GIE_Interface.h"
+#include "../../Mcal/Wdt/WDT_Interface.h"
 
 /**
  * @enum  SchedulerTaskId_t

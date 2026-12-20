@@ -17,14 +17,8 @@
 
 #include "Fault_Temp.h"
 #include "../../Common/Definition.h"
-/**
- * @todo Replace temporary extern declarations with official module headers
- *       once integrated:
- *       - Remove temporary struct/extern definitions and include the official
- *         shared ECU data header for g_ecuData.
- *       - Include Scheduler header for Scheduler_GetUptime_ms().
- *       - Include Fan/FSM headers for hFAN_ForceMax() and FSM_Transition().
- */
+#include "../../Hal/Sensors/LM35/LM35_Interface.h"
+
 #include "../FSM/CORE/FSM_Interface.h"
 #include "../../OS/Schedular/Scheduler_Interface.h"
 #include "../../Hal/Actuators/Fan/FAN_Interface.h"
@@ -40,7 +34,7 @@
 
 static FaultTempControlBlock_t g_faultTempControl;
 
-extern ECUData_t g_ecuData; 
+extern ECUData_t g_ecuData;
 
 /**
 - @fn Fault_Temp_Init
@@ -102,20 +96,22 @@ bool Fault_Temp_Monitor(float currentTemp_C)
     if (currentTemp_C > FAULT_TEMP_THRESHOLD_MAX)
     {
         if (g_faultTempControl.overTempTripCounter <
-    FAULT_TEMP_DEBOUNCE_CYCLES)
-{
-    g_faultTempControl.overTempTripCounter++;
-}
+            FAULT_TEMP_DEBOUNCE_CYCLES)
+        {
+            g_faultTempControl.overTempTripCounter++;
+        }
 
         if (g_faultTempControl.overTempTripCounter >= FAULT_TEMP_DEBOUNCE_CYCLES)
         {
-            g_faultTempControl.faultActive = true;
             g_faultTempControl.faultTripTimestamp_ms = Scheduler_GetUptime_ms();
             g_ecuData.activeDTC = DtcF001OverTemp;
 
             hFAN_ForceMax();
 
-            FSM_Transition(StateFault);
+            if (FSM_Transition(StateFault) == True)
+            {
+                g_faultTempControl.faultActive = true;
+            }
 
             return true;
         }
@@ -144,11 +140,11 @@ bool Fault_Temp_Monitor(float currentTemp_C)
 
 bool Fault_Temp_IsRecoveryAllowed(float currentTemp_C)
 {
- if (currentTemp_C < FAULT_TEMP_HYSTERESIS_C)
- {
-   return true;
- }
- return false;
+    if (currentTemp_C < FAULT_TEMP_HYSTERESIS_C)
+    {
+        return true;
+    }
+    return false;
 }
 
 /**
@@ -191,3 +187,10 @@ bool Fault_Temp_IsActive(void)
 {
     return g_faultTempControl.faultActive;
 }
+
+void Fault_TempTask()
+{
+    float currentTemp_C = hLM35_ReadTemp_C();
+    Fault_Temp_Monitor(currentTemp_C);
+}
+

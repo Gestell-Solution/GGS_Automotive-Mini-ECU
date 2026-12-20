@@ -102,9 +102,11 @@ bool Fault_Sensor_Monitor(uint16_t rawAdcTemp, uint16_t rawAdcBatt)
             g_faultSensorControl.channelFaultActive[SENSOR_CH_BATT] = false;
         }
 
-        g_faultSensorControl.faultActive = true;
         g_ecuData.activeDTC              = DtcF003SensorError;
-        (void)FSM_Transition(StateFault);
+      if (FSM_Transition(StateFault) == True)
+        {
+            g_faultSensorControl.faultActive = true;
+        }
         return true;
     }
     else
@@ -171,3 +173,12 @@ bool Fault_Sensor_IsActive(void)
 {
     return g_faultSensorControl.faultActive;
 }
+
+void Fault_Sensor_Task(void)
+{
+    uint16_t rawAdcTemp = g_faultSensorControl.rawAdcCounts[SENSOR_CH_TEMP];
+    uint16_t rawAdcBatt = g_faultSensorControl.rawAdcCounts[SENSOR_CH_BATT];
+
+    (void)Fault_Sensor_Monitor(rawAdcTemp, rawAdcBatt);
+}
+

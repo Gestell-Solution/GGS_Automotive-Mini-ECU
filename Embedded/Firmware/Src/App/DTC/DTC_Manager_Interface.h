@@ -7,7 +7,6 @@
 #include"../../Common/Definition.h"
 #include"DTC_Config.h"
 #include"DTC_Manager.h"
-#include"../../Mcal/Atmega128Register.h"
 #include <stddef.h>
 
 /**
@@ -188,35 +187,5 @@ void DTC_SaveToEEPROM(void);
  * @brief Prints all stored DTCs to a debug interface (e.g., UART).
  */
 void DTC_DumpAll(void);
-/**
- * @fn uint8_t EEPROM_ReadByte(uint16_t address)
- * @brief Reads a single byte from the ATmega128 EEPROM.
- * @param address The 16-bit EEPROM address.
- * @return The byte read from EEPROM.
- */
-uint8_t EEPROM_ReadByte(uint16_t address);
-/**
- * @fn void EEPROM_WriteByte(uint16_t address, uint8_t data)
- * @brief Writes a single byte to the ATmega128 EEPROM.
- * @param address The 16-bit EEPROM address.
- * @param data The byte to write.
- */
-void EEPROM_WriteByte(uint16_t address, uint8_t data);
-/**
- * @fn void EEPROM_ReadBlock(uint16_t address, void *dest, uint16_t length)
- * @brief Reads a block of data from EEPROM into a RAM buffer.
- * @param address The starting EEPROM address.
- * @param dest Pointer to the destination RAM array.
- * @param length Number of bytes to read.
- */
-void EEPROM_ReadBlock(uint16_t address, void *dest, uint16_t length);
-/**
- * @fn void EEPROM_WriteBlock(uint16_t address, const void *src, uint16_t length)
- * @brief Writes a block of data from RAM into EEPROM.
- * @param address The starting EEPROM address.
- * @param src Pointer to the source RAM array.
- * @param length Number of bytes to write.
- */
-void EEPROM_WriteBlock(uint16_t address, const void *src, uint16_t length);
 
 #endif /* DTC_MANAGER_INTERFACE_H */

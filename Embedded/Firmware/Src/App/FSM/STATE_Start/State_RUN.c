@@ -25,6 +25,7 @@
 #include "../../../Hal/Sensors/Batt/BATT_Interface.h"
 #include "../../../App/DTC/DTC_Manager_Interface.h"
 #include "../../../Mcal/Exti/EXTI_Interface.h"
+#include "../../../App/Fault/Fault_Temp.h"
 
 /** @brief Bitmask storing consumed events during STATE_RUN execution. */
 static EventMask_t evt = (EventMask_t)EVENT_NONE;
@@ -48,7 +49,6 @@ static void State_RUN_IgnitionCallback(void)
     Event_Set(EVENT_IGNITION_OFF);
 }
 
-
 /**
  * @brief  Entry callback for StateRun.
  * @details Turns ON the blue status LED, enables cyclic application tasks,
@@ -65,9 +65,9 @@ void State_RUN_OnEntry(void)
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_ON);
 
     /* Enable cyclic application tasks */
-    Scheduler_EnableTask("ADC");
-    Scheduler_EnableTask("LCD");
-    Scheduler_EnableTask("TELE");
+    // Scheduler_EnableTask("ADC");
+    // Scheduler_EnableTask("LCD");
+    // Scheduler_EnableTask("TELE");
 
     /* Update LCD status line */
     hLCD_WriteString(FirstLine, 0, "MODE: RUN | IGN: ON");
@@ -93,20 +93,7 @@ void State_RUN_OnRun(void)
         g_lastHeartbeatToggle_ms = now_ms;
         hLED_Toggle(LED_POWER_GREEN);
     }
-
-    g_temp = hLM35_ReadTemp_C();
-    hFAN_SetSpeedFromTemp(g_temp);
-
-    float volt = hBATT_GetLastVoltage_V();
-    if (volt < BATT_VOLTAGE_MIN_V || volt > BATT_VOLTAGE_MAX_V)
-    {
-        if (!DTC_IsStored(DtcF002BatteryFault))
-        {
-            DTC_Log(DtcF002BatteryFault, Scheduler_GetUptime_s(), hBATT_GetLastRawADC());
-            FSM_Transition(StateFault);
-        }
-    }
-    
+ 
     /* Check for shutdown or diagnostic transition requests */
     evt = Event_Consume(EVENT_IGNITION_OFF | EVENT_DIAG_REQ);
     if (evt & EVENT_IGNITION_OFF)
@@ -141,9 +128,6 @@ void State_RUN_OnExit(void)
     /* 2. Clear pending ignition event flags on exit from STATE_OFF */
     Event_Clear(EVENT_DIAG_REQ | EVENT_IGNITION_OFF);
 
-    Scheduler_DisableTask("ADC");
-    Scheduler_DisableTask("LCD");
-    Scheduler_DisableTask("TELE");
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
     hLED_SetState(LED_POWER_GREEN, LED_STATE_OFF);
     hLCD_Clear();

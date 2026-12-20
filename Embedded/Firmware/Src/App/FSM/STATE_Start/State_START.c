@@ -55,7 +55,6 @@ void State_START_OnEntry(void)
     hLCD_Init();
     hFAN_Init(); /* Initializes and sets speed to zero */
     hLED_Init();
-    Scheduler_Init();
 
     /* Initialize control block flags and counters */
     g_startControl.startEntryTimestamp_ms = Scheduler_GetUptime_ms();
@@ -82,14 +81,11 @@ void State_START_OnEntry(void)
  */
 void State_START_OnRun(void)
 {
-    
-    /* Calculate elapsed time since entering STATE_START */
     uint32_t elapsed = Scheduler_GetUptime_ms() - g_startControl.startEntryTimestamp_ms;
-    /* Raw ADC sample buffers for LM35 and Battery channels */
     uint16_t RawLM35[START_SAMPLES_TO_LATCH] = {0U};
     uint16_t RawBATT[START_SAMPLES_TO_LATCH] = {0U};
 
-    /* Read LM35 raw ADC 3 times and validate unsaturated range */
+    /* LM35: validate unsaturated range */
     for (uint16_t index = 0; index < START_SAMPLES_TO_LATCH; index++)
     {
         RawLM35[index] = hLM35_GetLastRawADC();
@@ -97,6 +93,10 @@ void State_START_OnRun(void)
         if (RawLM35[index] < START_LM35_RAW_MIN || RawLM35[index] > START_LM35_RAW_MAX)
         {
             g_postFaultDetected = True;
+            if (g_ecuData.activeDTC == DtcNone)
+            {
+                g_ecuData.activeDTC = DtcF003SensorError;
+            }
             if (!DTC_IsStored(DtcF003SensorError))
             {
                 DTC_Log(DtcF003SensorError, Scheduler_GetUptime_s(), RawLM35[index]);
@@ -104,15 +104,19 @@ void State_START_OnRun(void)
         }
         mTimer2_DelayMs(START_SAMPLE_PERIOD_MS);
     }
-    
-    /* Read Battery raw ADC 3 times and validate minimum threshold */
+
+    /* Battery: validate minimum threshold */
     for (uint16_t index = 0; index < START_SAMPLES_TO_LATCH; index++)
     {
         RawBATT[index] = hBATT_GetLastRawADC();
 
         if (RawBATT[index] < START_BATT_RAW_MIN)
         {
-            g_postFaultDetected = true;
+            g_postFaultDetected = True;
+            if (g_ecuData.activeDTC == DtcNone)
+            {
+                g_ecuData.activeDTC = DtcF002BatteryFault;
+            }
             if (!DTC_IsStored(DtcF002BatteryFault))
             {
                 DTC_Log(DtcF002BatteryFault, Scheduler_GetUptime_s(), RawBATT[index]);
@@ -121,28 +125,35 @@ void State_START_OnRun(void)
         mTimer2_DelayMs(START_SAMPLE_PERIOD_MS);
     }
 
-    /* Verify LCD status and ensure fan PWM is at 0 duty cycle */
+    /* LCD / fan check */
     if ((g_lcdStatus != EOk) || (hFAN_GetSpeed() != 0U))
     {
-        g_postFaultDetected = true;
+        g_postFaultDetected = True;
+        if (g_ecuData.activeDTC == DtcNone)
+        {
+            g_ecuData.activeDTC = DtcF003SensorError;  
+        }
     }
 
-    /* Transition to StateFault if active DTC or fault condition is present */
-    if (DTC_GetActiveCode() != DtcNone || g_postFaultDetected == True)
+    /* Enter FAULT if POST failed or a stale DTC is still stored */
+    if ((g_postFaultDetected == True) || (DTC_GetActiveCode() != DtcNone))
     {
+        if (g_ecuData.activeDTC == DtcNone)
+        {
+            g_ecuData.activeDTC = DTC_GetActiveCode();  
+        }
+
         g_startControl.selfTestComplete = True;
-        g_startControl.selfTestPassed = False;
-        FSM_Transition(StateFault);
+        g_startControl.selfTestPassed   = False;
+        (void)FSM_Transition(StateFault);
         return;
     }
 
-    /** Test on schematic, whether it's a problem to not wait until 2 seconds are reached */
-    /* Transition to StateRun after self-test duration completes */
     if (elapsed >= START_SELFTEST_DURATION_MS)
     {
         g_startControl.selfTestComplete = True;
-        g_startControl.selfTestPassed = True;
-        FSM_Transition(StateRun);
+        g_startControl.selfTestPassed   = True;
+        (void)FSM_Transition(StateRun);
     }
 }
 
