@@ -347,8 +347,7 @@ void LCD_Cockpit_RenderLiveScreen(void)
 
     /* 3. Synthesize Line 1 (MODE & IGNITION) */
     memset(g_cockpit.stagedBuffers[0U], ' ', LCD_COCKPIT_COLS);
-    LCD_Cockpit_PutString(g_cockpit.stagedBuffers[0U], 0U, "MODE: RUN   IGN: ");
-    LCD_Cockpit_PutString(g_cockpit.stagedBuffers[0U], 17U, p->ignitionActive ? "ON " : "OFF");
+    LCD_Cockpit_PutString(g_cockpit.stagedBuffers[0U], 0U, "MODE: RUN   IGN: ON");
 
     /* 4. Synthesize Line 2 (TEMPERATURE & BATTERY) */
     memset(g_cockpit.stagedBuffers[1U], ' ', LCD_COCKPIT_COLS);
