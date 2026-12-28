@@ -1,22 +1,16 @@
-#include"APP/System/System_Init.h"
-#include"OS/Schedular/Scheduler_Interface.h"
+#include "Hal/Actuators/Buzzer/Buzzer_Interface.h"
+#include "Mcal/Timer2/TIMER2_interface.h"
 
+#include "App/System/System_Init.h"
+#include "OS/Schedular/Scheduler_Interface.h"
+#include "App/DTC/DTC_Manager_Interface.h"
 int main(void)
 {
-   /* Step 1: Execute deterministic multi-stage system initialization */
     System_Init();
+    __asm__ __volatile__("sei" ::: "memory");
 
-    /* Step 2: Enable Global Interrupts (Set I-bit in SREG) */
-    __asm__ __volatile__ ("sei" ::: "memory");
-
-    /* Step 3: Enter the cooperative scheduler dispatch loop (Never returns) */
-    Scheduler_Run();
-
-    /* Fallback: Safety trap if scheduler loop ever terminates */
-    while (1) {
-        /* Emergency halt: lock CPU and allow Watchdog to reboot */
+    while (1)
+    {
+        Scheduler_Run();
     }
-
-    return 0;
 }
-

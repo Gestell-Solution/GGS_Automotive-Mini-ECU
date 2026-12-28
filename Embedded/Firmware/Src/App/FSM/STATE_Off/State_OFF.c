@@ -62,7 +62,7 @@ void State_OFF_OnEntry(void)
     /* 3. Update shared ignition state to off */
     g_ignitionControl.ignitionState = false;
 
-    Scheduler_DisableTask("ADC");
+    // Scheduler_DisableTask("ADC");
 
     /* 4. Register ignition EXTI callback for STATE_OFF */
     mEXTI_SetCallback((uint8_t)EXTI_Line_INT6, State_OFF_IgnitionCallback);
@@ -130,7 +130,7 @@ Std_ReturnType State_OFF_TriggerIgnition(IgnitionSource_t source, bool startRequ
     /* 3. If startRequested is true: verify safety, update control block, transition to STATE_START */
     if (startRequested == true)
     {
-        DtcCode_t activeDTC = DTC_GetActiveCode();
+        DtcCode_t activeDTC = g_ecuData.activeDTC;
 
         /* Verify safety: reject if an active DTC forbids ignition */
         if (activeDTC != DTC_NONE)

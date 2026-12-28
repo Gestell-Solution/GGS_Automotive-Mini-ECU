@@ -88,5 +88,12 @@ void FSM_UpdateActuators(uint8_t fanDutyPct);
  */
 void FSM_UpdateCommsStatus(bool btActive, bool wifiActive);
 
+/**
+ * @brief  Periodic task that samples sensors and actuators, updating shared ECU data.
+ * @param None
+ * @return void
+ */
+
+void FSM_SampleTask();
 
  #endif
