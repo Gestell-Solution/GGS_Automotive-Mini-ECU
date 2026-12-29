@@ -194,6 +194,7 @@ uint8_t mDIO_ReadPin(uint8_t GroupName, uint8_t PinNo)
             break;
         }
     }
+    return 0xFF;
 }
 
 /**
@@ -410,4 +411,5 @@ uint8_t mDIO_ReadGroup(DIO_GroupName_t GroupName)
             break;
         }
     }
+    return 0xFF;
 }

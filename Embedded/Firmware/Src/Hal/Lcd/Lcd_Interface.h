@@ -29,7 +29,7 @@
 /**
  * @fn    void hLCD_Init(void)
  * @brief Performs the complete HD44780 4-bit hardware initialization sequence.
- *        Configures PC0, PC1, PC2, PC4-PC7 as outputs via MCAL DIO.
+ *        Configures PC0 (RS), PC1 (E), PC2-PC5 (D4-D7) as outputs via MCAL DIO (RW tied to GND).
  */
 void hLCD_Init(void);
 

@@ -85,15 +85,17 @@ void System_Init_MCAL(void)
     /* GROUP B*/
     mDIO_InitPin(GroupB, Pin4, DIO_Output); // fan  // why not using The Hal Layer ????
     mDIO_WritePin(GroupB, Pin4, Dio_Low);
-    /* GROUP C*/
-    mDIO_InitPin(GroupC, Pin0, DIO_Output); // lcd rs
-    mDIO_InitPin(GroupC, Pin1, DIO_Output); // lcd rw
-    mDIO_WritePin(GroupC, Pin1, Dio_Low);   // lcd rw
-    mDIO_InitPin(GroupC, Pin2, DIO_Output); // lcd en
-    mDIO_InitPin(GroupC, Pin4, DIO_Output); // lcd data bus
-    mDIO_InitPin(GroupC, Pin5, DIO_Output); // lcd data bus
-    mDIO_InitPin(GroupC, Pin6, DIO_Output); // lcd data bus
-    mDIO_InitPin(GroupC, Pin7, DIO_Output); // lcd data bus
+    /* GROUP C (Proteus Schematic: RS=PC0, E=PC1, RW=GND, D4..D7=PC2..PC5, PC7=RS485/Mode) */
+    mDIO_InitPin(GroupC, Pin0, DIO_Output); // LCD RS
+    mDIO_InitPin(GroupC, Pin1, DIO_Output); // LCD E (RW tied to GND in HW)
+    mDIO_WritePin(GroupC, Pin1, Dio_Low);
+    mDIO_InitPin(GroupC, Pin2, DIO_Output); // LCD D4
+    mDIO_InitPin(GroupC, Pin3, DIO_Output); // LCD D5
+    mDIO_InitPin(GroupC, Pin4, DIO_Output); // LCD D6
+    mDIO_InitPin(GroupC, Pin5, DIO_Output); // LCD D7
+    /* Keep MAX485 ~RE=1 (High-Z RO) so RS485 transceiver does not contend with HC-05 on PE0 */
+    mDIO_InitPin(GroupC, Pin7, DIO_Output);
+    mDIO_WritePin(GroupC, Pin7, Dio_High);
     /* GROUP D*/
     mDIO_InitPin(GroupD, Pin2, DIO_Input);  // wifi rx
     mDIO_InitPin(GroupD, Pin3, DIO_Output); // wifi tx
@@ -105,8 +107,10 @@ void System_Init_MCAL(void)
     /* GROUP E*/
     mDIO_InitPin(GroupE, Pin0, DIO_Input);  // BLUETOOTH RX
     mDIO_InitPin(GroupE, Pin1, DIO_Output); // BLUETOOTH TX
-    mDIO_InitPin(GroupE, Pin6, DIO_Input);  // IGNITION BUTTON INTERNAL PULL UP
-    mDIO_InitPin(GroupE, Pin7, DIO_Input);  // FAULT BUTTON
+    mDIO_InitPin(GroupE, Pin4, DIO_Input);  // Motor Encoder Feedback ChA (reserved)
+    mDIO_InitPin(GroupE, Pin5, DIO_Input);  // Motor Encoder Feedback ChB (reserved)
+    mDIO_InitPin(GroupE, Pin6, DIO_Input);  // IGNITION BUTTON (INT6, external 10k pull-up)
+    mDIO_InitPin(GroupE, Pin7, DIO_Input);  // FAULT RESET BUTTON (INT7, external 10k pull-up)
     /* GROUP F*/
     mDIO_InitPin(GroupF, Pin0, DIO_Input); // LM35
     mDIO_InitPin(GroupF, Pin1, DIO_Input); // BATTERY
@@ -151,11 +155,13 @@ void System_Init_MCAL(void)
     mUSART1_Init();
 #endif
     /* 7. External Interrupt Controller (EXTI):
-     *    - INT4 (PE4 - Ignition Pushbutton): Falling-Edge Trigger
-     *    - INT5 (PE5 - Fault Reset Pushbutton): Falling-Edge Trigger
-     *    - Enable INT4 and INT5 mask bits in EIMSK
+     *    - INT6 (PE6 - Ignition Pushbutton): Falling-Edge Trigger
+     *    - INT7 (PE7 - Fault Reset Pushbutton): Falling-Edge Trigger
+     *    - Mask INT4/INT5 (PE4/PE5) so motor encoder feedback pulses do not trigger button ISRs
      */
     mEXTI_Init();
+    mEXTI_DisableLine((uint8_t)EXTI_Line_INT4);
+    mEXTI_DisableLine((uint8_t)EXTI_Line_INT5);
 
     /* 8. Internal EEPROM:
      *    - Ensure EERIE interrupt is disabled and driver state is initialized

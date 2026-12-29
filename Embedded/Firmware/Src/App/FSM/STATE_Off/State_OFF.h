@@ -30,7 +30,7 @@
  */
 typedef enum {
     IGN_SOURCE_NONE      = 0U, /**< No trigger source / uninitialized. */
-    IGN_SOURCE_BUTTON    = 1U, /**< Physical push button on INT4 (PE4). */
+    IGN_SOURCE_BUTTON    = 1U, /**< Physical push button on INT6 (PE6). */
     IGN_SOURCE_BLUETOOTH = 2U, /**< Remote command over Bluetooth (USART0). */
     IGN_SOURCE_WIFI      = 3U  /**< Remote command over Wi-Fi (USART1). */
 } IgnitionSource_t;
@@ -50,7 +50,7 @@ typedef struct {
  *
  * @details Stops actuators, turns OFF the status and warning LEDs and buzzer,
  *          updates the LCD, resets ignition status, disables the ADC task,
- *          and registers ignition callbacks on INT4 and INT6.
+ *          and registers ignition callback on INT6 (PE6).
  *
  * @return void
  */
@@ -73,7 +73,7 @@ void State_OFF_OnRun(void);
  * @fn void State_OFF_OnExit(void)
  * @brief Cleans up STATE_OFF resources before leaving the state.
  *
- * @details Detaches the ignition callbacks from INT4 and INT6,
+ * @details Detaches the ignition callback from INT6 (PE6),
  *          then clears pending ignition events.
  *
  * @return void

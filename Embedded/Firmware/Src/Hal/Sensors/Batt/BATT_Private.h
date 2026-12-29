@@ -32,11 +32,11 @@ typedef struct {
 } BattSensor_ControlBlock_t;
 
 /**
- * @brief Integer scaling factors for 10-bit ADC, 5.0V Vref, and 1:3 divider:
- *        V_batt (mV) = (raw * 15000) / 1024 = (raw * 1875) / 128
+ * @brief Integer scaling factors for 10-bit ADC, 5.0V Vref, and 1:4 divider (30k/10k, 0-20V):
+ *        V_batt (mV) = (raw * 20000) / 1024 = (raw * 625) / 32
  */
 
-#define BATT_SCALING_NUMERATOR      1875UL
-#define BATT_SCALING_DENOMINATOR    128UL
+#define BATT_SCALING_NUMERATOR      625UL
+#define BATT_SCALING_DENOMINATOR    32UL
 
 #endif 

@@ -180,7 +180,7 @@ void mTimer2_SetCallback(Timer2_TickHook_t CallbackPtr)
 }
 
 
-ISR(TIMER2_COMP_vect)
+ISR(TIMER2_COMP_Vect)
 {
     /* Increment the system tick counter by 10 milliseconds */
     g_sysTick_ms += 10UL; 
