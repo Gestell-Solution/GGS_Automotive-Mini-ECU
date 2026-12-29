@@ -20,11 +20,12 @@ name: "Embedded Firmware CI"
 on:
   pull_request:
     branches:
-      - master
+      - Master
       - em_develop
     paths:
       - "Embedded/**"
       - "Dockerfile"
+      - ".github/workflows/embedded-ci.yml"
 
 concurrency:
   group: embedded-ci-${{ github.ref }}

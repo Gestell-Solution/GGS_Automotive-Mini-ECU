@@ -50,3 +50,7 @@ MobileApp/**/ios/Pods/
 MobileApp/**/.env
 MobileApp/**/.env.*
 !MobileApp/**/.env.example
+
+# Proteus
+Project Backups/
+*.pdsprj.*.workspace
