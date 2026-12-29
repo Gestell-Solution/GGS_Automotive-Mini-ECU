@@ -196,20 +196,27 @@ $(TEST_BIN_DIR)/%.elf: $(UNIT_TEST_DIR)/TestFiles/%.c
 coverage: test
 	@echo "$(COLOR_CYAN)[COVERAGE]$(COLOR_RESET) Collecting coverage data..."
 	$(Q)mkdir -p $(COV_DIR)
-	$(Q)$(LCOV) --capture \
+	$(Q)LCOV_FLAGS="--ignore-errors gcov,source"; \
+	GENHTML_FLAGS="--ignore-errors source"; \
+	if $(LCOV) --version 2>/dev/null | grep -qE "version [2-9]\."; then \
+	    LCOV_FLAGS="--ignore-errors gcov,source,unused,empty,inconsistent,mismatch,negative,format,category"; \
+	    GENHTML_FLAGS="--ignore-errors source,unused,empty,inconsistent,mismatch,negative,format,category"; \
+	fi; \
+	$(LCOV) --capture \
 	    --directory $(TEST_BIN_DIR) \
 	    --output-file $(COV_DIR)/coverage.info \
 	    --gcov-tool $(GCOV) \
-	    --ignore-errors gcov,source
-	$(Q)$(LCOV) --remove $(COV_DIR)/coverage.info \
+	    $$LCOV_FLAGS && \
+	$(LCOV) --remove $(COV_DIR)/coverage.info \
 	    '*/vendor/*' '*/TestFiles/*' '*/support/*' '*/Mocks/*' \
 	    --output-file $(COV_DIR)/coverage_filtered.info \
-	    --ignore-errors gcov,source
-	$(Q)if [ -s $(COV_DIR)/coverage_filtered.info ]; then \
+	    $$LCOV_FLAGS && \
+	if [ -s $(COV_DIR)/coverage_filtered.info ]; then \
 	    $(GENHTML) $(COV_DIR)/coverage_filtered.info \
 	        --output-directory $(COV_DIR)/html \
 	        --title "$(PROJECT) Code Coverage" \
-	        --legend --show-details; \
+	        --legend --show-details \
+	        $$GENHTML_FLAGS; \
 	    echo "$(COLOR_GREEN)[COVERAGE]$(COLOR_RESET) HTML report: $(COV_DIR)/html/index.html"; \
 	else \
 	    echo "$(COLOR_YELLOW)[COVERAGE]$(COLOR_RESET) No coverage data - ensure tests compile and run."; \
