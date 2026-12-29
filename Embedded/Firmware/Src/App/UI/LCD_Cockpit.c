@@ -308,13 +308,13 @@ void LCD_Cockpit_FormatFloat1dp(char* outBuf, uint8_t maxLen, float value)
     */
     if (whole < 100U)
     {
-        snprintf(outBuf, maxLen, "%2u.%1u", (uint32_t)whole, (uint32_t)fraction);
+        snprintf(outBuf, maxLen, "%2lu.%1lu", (uint32_t)whole, (uint32_t)fraction);
         /* "%2u.%1u": Formats numbers 0-99 as 4 chars (" X.X" or "XX.X"),
          * padding single digits with a leading space for alignment. */
     }
     else 
     {
-        snprintf(outBuf, maxLen, "%3u.%1u", (uint32_t)whole, (uint32_t)fraction);
+        snprintf(outBuf, maxLen, "%3lu.%1lu", (uint32_t)whole, (uint32_t)fraction);
         /* "%3u.%1u": Formats numbers 100-999 as 5 chars ("XXX.X")
          * with 3 integer digits and 1 decimal place. */
     }
@@ -431,7 +431,7 @@ void LCD_Cockpit_RenderLiveScreen(void)
  * @brief    Synthesizes emergency warning and DTC identification screen for STATE_SAFE_MODE.
  * @details  Constructs high-contrast diagnostic alert displaying critical fault banner,
  *           active DTC code (DTC_F001 to DTC_F005) with short description, confirmation of
- *           100% failsafe fan cooling, and clear driver recovery instructions (INT5 push button).
+ *           100% failsafe fan cooling, and clear driver recovery instructions (INT7 push button).
  * @pre      FSM must be in STATE_SAFE_MODE or STATE_FAULT; active DTC must be registered.
  * @post     g_cockpit.stagedBuffers populated with emergency failsafe layout.
  * @return   None.

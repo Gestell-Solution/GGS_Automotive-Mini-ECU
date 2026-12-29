@@ -18,10 +18,11 @@ name: "Dashboard CI"
 on:
   pull_request:
     branches:
-      - master
+      - Master
       - da_develop
     paths:
       - "Dashboard/**"
+      - ".github/workflows/dashboard-ci.yml"
 
 concurrency:
   group: dashboard-ci-${{ github.ref }}
@@ -29,11 +30,34 @@ concurrency:
 
 jobs:
   # ============================================================================
+  # Job 0: Detect Dashboard App Initialization
+  # ============================================================================
+  detect:
+    name: "dashboard/detect"
+    runs-on: ubuntu-latest
+    outputs:
+      has_app: ${{ steps.check.outputs.has_app }}
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@v4
+      - name: "Check for Dashboard/package.json"
+        id: check
+        run: |
+          if [ -f Dashboard/package.json ]; then
+            echo "has_app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_app=false" >> "$GITHUB_OUTPUT"
+            echo "Dashboard app not initialized yet; skipping Node.js CI jobs."
+          fi
+
+  # ============================================================================
   # Job 1: Lint
   # ============================================================================
   lint:
     name: "dashboard/lint"
     runs-on: ubuntu-latest
+    needs: detect
+    if: needs.detect.outputs.has_app == 'true'
 
     steps:
       - name: "Checkout repository"
@@ -60,7 +84,8 @@ jobs:
   build:
     name: "dashboard/build"
     runs-on: ubuntu-latest
-    needs: lint
+    needs: [detect, lint]
+    if: needs.detect.outputs.has_app == 'true'
 
     steps:
       - name: "Checkout repository"
@@ -94,7 +119,8 @@ jobs:
   test:
     name: "dashboard/test"
     runs-on: ubuntu-latest
-    needs: lint
+    needs: [detect, lint]
+    if: needs.detect.outputs.has_app == 'true'
 
     steps:
       - name: "Checkout repository"

@@ -95,7 +95,7 @@ void State_SAFE_MODE_OnEntry(void);
  * @fn      void State_SAFE_MODE_OnRun(void)
  * @brief   Cyclic execution handler for STATE_SAFE_MODE.
  * @details Evaluates sensor recovery thresholds and listens for hardware reset
- *          (PE5 / INT5) or wireless CLEAR_DTC commands to restore normal drive mode.
+ *          (PE7 / INT7) or wireless CLEAR_DTC commands to restore normal drive mode.
  */
 void State_SAFE_MODE_OnRun(void);
 

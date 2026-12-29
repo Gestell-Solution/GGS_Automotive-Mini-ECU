@@ -18,9 +18,34 @@ name: "Release"
 on:
   push:
     branches:
-      - master
+      - Master
 
 jobs:
+  # ============================================================================
+  # Job 0: Detect Ready Projects
+  # ============================================================================
+  detect-targets:
+    name: "release/detect-targets"
+    runs-on: ubuntu-latest
+    outputs:
+      has_dashboard: ${{ steps.check.outputs.has_dashboard }}
+      has_mobile: ${{ steps.check.outputs.has_mobile }}
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@v4
+      - name: "Detect initialized sub-projects"
+        id: check
+        run: |
+          if [ -f Dashboard/package.json ]; then
+            echo "has_dashboard=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_dashboard=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f MobileApp/pubspec.yaml ]; then
+            echo "has_mobile=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_mobile=false" >> "$GITHUB_OUTPUT"
+          fi
   # ============================================================================
   # Job 1: Build Firmware (Embedded)
   # ============================================================================
@@ -55,6 +80,8 @@ jobs:
   release-dashboard:
     name: "release/dashboard"
     runs-on: ubuntu-latest
+    needs: detect-targets
+    if: needs.detect-targets.outputs.has_dashboard == 'true'
 
     steps:
       - name: "Checkout repository"
@@ -91,6 +118,8 @@ jobs:
   release-mobile:
     name: "release/mobile"
     runs-on: ubuntu-latest
+    needs: detect-targets
+    if: needs.detect-targets.outputs.has_mobile == 'true'
 
     steps:
       - name: "Checkout repository"
@@ -129,7 +158,12 @@ jobs:
   create-release:
     name: "release/publish"
     runs-on: ubuntu-latest
-    needs: [release-embedded, release-dashboard, release-mobile]
+    needs: [detect-targets, release-embedded, release-dashboard, release-mobile]
+    if: |
+      always() &&
+      needs.release-embedded.result == 'success' &&
+      (needs.release-dashboard.result == 'success' || needs.release-dashboard.result == 'skipped') &&
+      (needs.release-mobile.result == 'success' || needs.release-mobile.result == 'skipped')
     permissions:
       contents: write
 
@@ -141,6 +175,23 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: release-assets/
+
+      - name: "Prepare release asset list"
+        id: assets
+        run: |
+          FILES=""
+          for f in release-assets/release-firmware/*.hex \
+                   release-assets/release-dashboard/dashboard-dist.zip \
+                   release-assets/release-mobile-apk/*.apk; do
+            if [ -f "$f" ]; then
+              FILES="$FILES$f"$'\n'
+            fi
+          done
+          {
+            echo "files<<EOF"
+            printf "%s" "$FILES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: "Get short SHA for tag"
         id: sha
@@ -155,15 +206,15 @@ jobs:
             ## Gestell Automotive Mini-ECU — Automated Release
 
             **Commit:** `${{ github.sha }}`
-            **Branch:** `master`
+            **Branch:** `Master`
             **Date:** ${{ github.event.head_commit.timestamp }}
 
             ### Artifacts
-            | Team | Artifact | Description |
+            | Team | Artifact | Status |
             |:---:|:---|:---|
             | **Embedded** | `Gestell_Automotive_Mini_ECU.hex` | Firmware flash image for ATmega128 |
-            | **Dashboard** | `dashboard-dist.zip` | Web Dashboard production bundle |
-            | **Mobile** | `app-release.apk` | Android diagnostic app (release build) |
+            | **Dashboard** | `dashboard-dist.zip` | Included when `Dashboard/package.json` exists |
+            | **Mobile** | `app-release.apk` | Included when `MobileApp/pubspec.yaml` exists |
 
             ### Firmware Specs
             - **MCU:** ATmega128 @ 16 MHz
@@ -171,9 +222,6 @@ jobs:
             - **Flash with:** `avrdude -p atmega128 -c arduino -P /dev/ttyUSB0 -b 115200 -U flash:w:Gestell_Automotive_Mini_ECU.hex:i`
 
             > Built by Gestell Company — Powered by GitHub Actions
-          files: |
-            release-assets/release-firmware/*.hex
-            release-assets/release-dashboard/dashboard-dist.zip
-            release-assets/release-mobile-apk/*.apk
+          files: ${{ steps.assets.outputs.files }}
           draft: false
           prerelease: false

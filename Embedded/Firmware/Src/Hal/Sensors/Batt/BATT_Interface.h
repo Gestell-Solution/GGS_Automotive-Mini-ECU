@@ -45,7 +45,7 @@ void     hBATT_Init(void);
  * @fn uint16_t hBATT_ReadVoltage_mV(void)
  * @brief Samples ADC Channel 1, applies moving average filtering, and returns voltage in millivolts.
  *        Avoids floating point operations (e.g. 12400 represents 12.40 V).
- * @return uint16_t Battery voltage in millivolts (0 to 16000 mV).
+ * @return uint16_t Battery voltage in millivolts (0 to 20000 mV).
  */
 uint16_t hBATT_ReadVoltage_mV(void);
 

@@ -17,16 +17,16 @@
 [![Display](https://img.shields.io/badge/Display-LCD%2020x4%20HD44780-238636?style=flat-square)](https://github.com)&nbsp;
 [![BT](https://img.shields.io/badge/Bluetooth-HC--05%20%7C%20USART0-0075B6?style=flat-square&logo=bluetooth&logoColor=white)](https://github.com)&nbsp;
 [![WiFi](https://img.shields.io/badge/Wi--Fi-ESP--01%20%7C%20USART1-e3b341?style=flat-square&logo=espressif&logoColor=white)](https://github.com)&nbsp;
-[![Status](https://img.shields.io/badge/Status-Completed-brightgreen?style=flat-square)](https://github.com)
+[![Status](https://img.shields.io/badge/Status-V1%20Local%20ECU%20Active-blue?style=flat-square)](https://github.com)
 
 <br/>
 
 ---
 
-| [📋 Outline](#-project-outline) | [🎯 Objectives](#-project-objectives) | [📖 Overview](#-project-overview) | [⚙️ Requirements](#-system-requirements) | [🧠 MCU Specs](#-hardware-specifications--microcontroller-peripherals) |
-|:---:|:---:|:---:|:---:|:---:|
-| [📟 LCD 20x4](#-lcd-20x4-interface-display-system) | [📌 Pinout](#-atmega128-pin-assignment-reference) | [🏗️ Architecture](#-gestell-layered-software-architecture-autosar-inspired) | [📶 Wireless](#-wireless-communication-protocols--telemetry-packets) | [🌐 Dashboard](#-gestell-web-dashboard) |
-| [📱 Mobile App](#-gestell-mobile-diagnostic-app) | [🔄 ECU Modes](#-ecu-operating-modes--state-transitions) | [📊 Diagrams](#-system-diagrams--state-machine) | [🚨 Fault DTCs](#-fault-management--diagnostic-trouble-codes-dtc) | &nbsp; |
+| [📋 Outline](#-project-outline) | [🚀 Versions & Teams](#-versions--team-status) | [🎯 Objectives](#-project-objectives) | [📖 Overview](#-project-overview) | [⚙️ Requirements](#-system-requirements) | [🧠 MCU Specs](#-hardware-specifications--microcontroller-peripherals) |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| [📟 LCD 20x4](#-lcd-20x4-interface-display-system) | [📌 Pinout](#-atmega128-pin-assignment-reference) | [🏗️ Architecture](#-gestell-layered-software-architecture-autosar-inspired) | [📶 Wireless](#-wireless-communication-protocols--telemetry-packets) | [🌐 Dashboard](#-gestell-web-dashboard) | [📱 Mobile App](#-gestell-mobile-diagnostic-app) |
+| [🔄 ECU Modes](#-ecu-operating-modes--state-transitions) | [📊 Diagrams](#-system-diagrams--state-machine) | [🚨 Fault DTCs](#-fault-management--diagnostic-trouble-codes-dtc) | &nbsp; | &nbsp; | &nbsp; |
 
 ---
 
@@ -56,6 +56,16 @@ This document is the complete technical specification and engineering reference 
 
 ---
 
+## 🚀 Versions & Team Status
+
+| Version | Scope | Target Branch | Current Status |
+|:---:|:---|:---:|:---|
+| **V1.0 (Release 1)** | Local Autonomous ECU (MCAL, HAL, OS Scheduler, 6-State FSM, LCD 20x4 Cockpit, F001/F002/F003/F005, EEPROM DTC Log, WDT) | `Master` / `em_develop` | 🟡 **Firmware builds cleanly (0 errors)**; Proteus schematic aligned (`PE6/PE7`, `PC0..PC5`, 4:1 Batt divider); runtime bugfixes & full unit-test expansion ongoing (`3` Unity suites currently in `Unit-Test/`) |
+| **V2.0** | Bluetooth Telemetry (`USART0` + `Hal/Bluetooth`), Command Parser & Flutter Mobile Diagnostic App | `em_develop` / `mo_develop` | 🚧 **Planned / Mockups Only** (`Mcal/Usart0` implemented; `Hal/Bluetooth` & `MobileApp/` app code not yet initialized) |
+| **V3.0** | Wi-Fi Telemetry (`USART1` + `Hal/Wifi`), `F004` Comms Timeout, `App/Telemetry`, & Web Dashboard | `em_develop` / `da_develop` | 🚧 **Planned / Mockups Only** (`Mcal/Usart1`, `Hal/Wifi`, `App/Telemetry` & `Dashboard/` app code not yet initialized; HTML/JPG mockups available) |
+
+---
+
 ## 🎯 Project Objectives
 
 The **Gestell Automotive Mini ECU** project is designed to build deep expertise in automotive-grade embedded systems engineering. It bridges the gap between theoretical knowledge and real-world embedded product development by applying industry practices in a structured training context.
@@ -64,7 +74,7 @@ The **Gestell Automotive Mini ECU** project is designed to build deep expertise 
 
 | # | Objective | Detailed Description |
 |:---:|:---|:---|
-| 1 | **ATmega128 Deep Peripheral Mastery** | Configure and control all major ATmega128 peripherals from scratch in bare-metal C: Dual Hardware USART (interrupt-driven with ring buffers), 10-bit ADC (polling + free-running modes), Timer0/2 Fast PWM (fan speed control), External Interrupts INT4/INT5 (ignition & reset), and GPIO DIO across multiple ports. |
+| 1 | **ATmega128 Deep Peripheral Mastery** | Configure and control all major ATmega128 peripherals from scratch in bare-metal C: Dual Hardware USART (interrupt-driven with ring buffers), 10-bit ADC (polling + free-running modes), Timer0/2 Fast PWM (fan speed control), External Interrupts `INT6`/`INT7` (ignition & reset), and GPIO DIO across multiple ports. |
 | 2 | **AUTOSAR-Inspired Layered Architecture** | Design and implement a strict 4-layer firmware stack (MCAL → HAL → Service/OS → APP) that eliminates cross-layer hardware register access, enables unit testing of upper layers, and ensures hardware portability. |
 | 3 | **Finite State Machine (FSM) Design** | Build a formally defined FSM with 6 operating states (`OFF`, `START`, `RUN`, `DIAGNOSTIC`, `FAULT`, `SAFE MODE`), documented transition guards, entry/exit actions, and safe state locking behavior under fault conditions. |
 | 4 | **Dual Concurrent Wireless Communication** | Manage two independent wireless serial channels simultaneously: USART0 for Bluetooth (HC-05) and USART1 for Wi-Fi (ESP-01), each with dedicated interrupt-driven buffers, command parsers, and telemetry broadcast logic. |
@@ -107,9 +117,9 @@ Two parallel wireless communication pathways are active during RUN mode:
 | 8 | `FR-08` | The ECU shall parse and execute remote commands received over both USART channels: `IGN_START`, `IGN_STOP`, `READ_DTC`, `CLEAR_DTC`, `DIAG_REQ`. | 🟠 Medium |
 | 9 | `FR-09` | The ECU shall automatically detect fault conditions — Over-Temperature (`>90°C`), Battery Voltage out-of-range (`<10.5V` or `>16V`), Sensor Disconnection (ADC saturation), Wireless Timeout — and immediately transition to `FAULT` mode. | 🔴 High |
 | 10 | `FR-10` | Upon entering `FAULT` mode, the ECU shall: disable Fan PWM output, activate Warning LED (`PD6`) with 2 Hz blink, and activate Buzzer Alarm (`PD7`) at 2 kHz, then immediately transition to `SAFE MODE`. | 🔴 High |
-| 11 | `FR-11` | In `SAFE MODE`, the ECU shall lock all actuator outputs and reject all ignition commands until: the fault condition is physically resolved AND a valid Reset signal is received (hardware button `PE5` or `CLEAR_DTC` command). | 🔴 High |
+| 11 | `FR-11` | In `SAFE MODE`, the ECU shall lock all actuator outputs and reject all ignition commands until: the fault condition is physically resolved AND a valid Reset signal is received (hardware button `PE7` / `INT7` or `CLEAR_DTC` command). | 🔴 High |
 | 12 | `FR-12` | The `DIAGNOSTIC` mode shall transmit an extended diagnostic report over both wireless channels including: current DTC list, last 5 sensor readings, uptime, MCU clock state, and all actuator states. | 🟠 Medium |
-| 13 | `FR-13` | The Ignition state shall be controllable from three independent sources: Physical Push Button (`INT4` / `PE4`), Bluetooth command (`IGN_START` / `IGN_STOP`), and Wi-Fi web command. All sources shall have equal authority. | 🟠 Medium |
+| 13 | `FR-13` | The Ignition state shall be controllable from three independent sources: Physical Push Button (`INT6` / `PE6`), Bluetooth command (`IGN_START` / `IGN_STOP`), and Wi-Fi web command. All sources shall have equal authority. | 🟠 Medium |
 | 14 | `FR-14` | The ECU shall maintain a soft real-time heartbeat LED indicator (`PD4` — Green Power LED) toggling at 1 Hz during `RUN` mode to indicate normal system operation. | 🟡 Low |
 
 ---
@@ -189,10 +199,10 @@ Two parallel wireless communication pathways are active during RUN mode:
 | **Conversion Resolution** | 10-bit successive approximation | 1 LSB = 4.88 mV |
 | **Trigger Mode** | Single conversion (polling, triggered by scheduler every 100 ms) | — |
 | **ADC0 — LM35 Temperature** | `ADMUX[4:0]` = `00000` | `Temp (°C) = (ADC_Value × 5000) / (1024 × 10)` |
-| **ADC1 — Battery Voltage** | `ADMUX[4:0]` = `00001` | `V_batt = (ADC_Value × 5.0 / 1023) × 3.0` (voltage divider ×3) |
+| **ADC1 — Battery Voltage** | `ADMUX[4:0]` = `00001` | `V_batt (mV) = (ADC_Value × 20000) / 1024` (4:1 voltage divider, 0–20 V) |
 
 > [!NOTE]
-> The battery voltage divider circuit scales the 0–15V automotive battery range down to the 0–5V ADC input range using a 2:1 resistor divider (R1 = 10kΩ, R2 = 5kΩ). The firmware applies the ×3 scaling factor in software during conversion.
+> Per the Proteus hardware schematic, the battery voltage divider scales the 0–20 V rail down to the 0–5 V ADC input range using `R3 = 30 kΩ` (series) and `RV2 = 10 kΩ` potentiometer (4:1 divider ratio). The firmware applies the `×4` scaling factor (`(raw * 625) / 32`) in `BATT_Program.c`.
 
 ---
 
@@ -217,10 +227,10 @@ $$\text{OCR0} = \left\lfloor \frac{T_{\text{engine}} - T_{\text{min}}}{T_{\text{
 
 | Interrupt | Pin | Config Register | Trigger Mode | Debounce | Function |
 |:---:|:---:|:---:|:---:|:---:|:---|
-| `INT4` | `PE4` | `EICRB[1:0]` = `10` | Falling Edge | 20 ms software debounce | Toggle Ignition ON/OFF state |
-| `INT5` | `PE5` | `EICRB[3:2]` = `10` | Falling Edge | 20 ms software debounce | Clear active fault & exit SAFE MODE |
+| `INT6` | `PE6` | `EICRB[5:4]` = `10` | Falling Edge | HW RC (`100Ω`/`100nF`) + 200 ms SW lockout | Toggle Ignition ON/OFF state |
+| `INT7` | `PE7` | `EICRB[7:6]` = `10` | Falling Edge | HW RC (`100Ω`/`100nF`) | Clear active fault & exit SAFE MODE |
 
-Both interrupts are enabled via `EIMSK[5:4]` and execute lightweight ISRs that set event flags consumed by the main scheduler loop — no blocking logic inside the ISR.
+Both active button interrupts are enabled via `EIMSK[7:6]` (`INT4`/`INT5` are masked in `System_Init_MCAL()` because `PE4`/`PE5` are wired to the L298 motor feedback channels) and execute lightweight ISRs that set event flags consumed by the main scheduler loop — no blocking logic inside the ISR.
 
 ---
 
@@ -233,12 +243,12 @@ The system drives an **HD44780-compatible 20×4 Character LCD** in **4-bit paral
 | LCD Signal | ATmega128 Pin | Direction | Function |
 |:---:|:---:|:---:|:---|
 | `RS` | `PC0` | Output | Register Select: `0` = Instruction, `1` = Data |
-| `RW` | `PC1` | Output | Tied LOW (Write-only mode to save I/O) |
-| `EN` | `PC2` | Output | Enable strobe — falling edge latches data |
-| `D4` | `PC4` | Output | 4-bit data bus (upper nibble first) |
-| `D5` | `PC5` | Output | 4-bit data bus |
-| `D6` | `PC6` | Output | 4-bit data bus |
-| `D7` | `PC7` | Output | 4-bit data bus (MSB, also busy flag on read) |
+| `RW` | `GND` | Hardware Tied LOW | Write-only mode wired directly to GND |
+| `EN` | `PC1` | Output | Enable strobe — falling edge latches data |
+| `D4` | `PC2` | Output | 4-bit data bus (upper nibble first) |
+| `D5` | `PC3` | Output | 4-bit data bus |
+| `D6` | `PC4` | Output | 4-bit data bus |
+| `D7` | `PC5` | Output | 4-bit data bus (MSB) |
 
 ### LCD Initialization Sequence (4-bit mode)
 
@@ -286,26 +296,28 @@ The driver follows the HD44780 recommended software reset procedure:
 
 | Port | Pin | Alt. Function | Hardware Component | Signal Type | Detailed Description |
 |:---:|:---:|:---:|:---|:---:|:---|
-| **PORTF** | `PF0` | `ADC0` | LM35 Temp Sensor | Analog Input | Engine temperature measurement. LM35 output: 10 mV/°C. Converted via 10-bit ADC. |
-| | `PF1` | `ADC1` | Battery Voltage Divider | Analog Input | Simulated battery voltage via potentiometer + 2:1 resistor divider. ADC range: 0–5V → 0–15V. |
-| **PORTB** | `PB4` | `OC0` (Timer0 PWM) | PWM Cooling Fan | Digital Out (PWM) | Fast PWM output. `OCR0` register controls duty cycle 0–255 linearly mapped to 0–100%. |
-| **PORTC** | `PC0` | DIO | LCD RS (Register Select) | Digital Out | Selects LCD register: `LOW` = command/instruction, `HIGH` = character data. |
-| | `PC1` | DIO | LCD RW (Read/Write) | Digital Out | Permanently tied `LOW` for write-only operation, saving a read cycle. |
-| | `PC2` | DIO | LCD EN (Enable) | Digital Out | Data latched by HD44780 on falling edge of EN pulse (minimum 450 ns pulse width). |
-| | `PC4` | DIO | LCD D4 | Digital Out | 4-bit bus LSB during data transfers (upper nibble first protocol). |
-| | `PC5` | DIO | LCD D5 | Digital Out | 4-bit data bus. |
-| | `PC6` | DIO | LCD D6 | Digital Out | 4-bit data bus. |
-| | `PC7` | DIO | LCD D7 (MSB) | Digital Out | 4-bit bus MSB. Also used as Busy Flag (`BF`) during read operations. |
-| **PORTE** | `PE0` | `RXD0` (USART0) | HC-05 Bluetooth RX | UART Input | Receives ASCII command frames from Gestell Mobile App. Connected to HC-05 `TXD` pin. |
-| | `PE1` | `TXD0` (USART0) | HC-05 Bluetooth TX | UART Output | Transmits telemetry packets and DTC responses to Mobile App. Connected to HC-05 `RXD` pin. |
-| | `PE4` | `INT4` | Ignition Push Button | EXTI Falling Edge | Triggers `INT4` ISR on falling edge. FSM event flag set; debounced for 20 ms in scheduler. |
-| | `PE5` | `INT5` | Fault Reset Button | EXTI Falling Edge | Triggers `INT5` ISR. Requests fault clear; FSM processes request only if fault condition is resolved. |
-| **PORTD** | `PD2` | `RXD1` (USART1) | ESP-01 Wi-Fi RX | UART Input | Receives web commands and AT responses from ESP-01. Connected to ESP-01 `TX` pin. |
-| | `PD3` | `TXD1` (USART1) | ESP-01 Wi-Fi TX | UART Output | Sends AT commands during init, then JSON telemetry packets over established TCP connection. |
-| | `PD4` | DIO | Power LED (Green) | Digital Out | Heartbeat indicator. HIGH = ECU initialized. Blinks at 1 Hz in RUN mode. |
-| | `PD5` | DIO | Engine Status LED (Blue) | Digital Out | HIGH = RUN mode active. OFF in all other states. |
-| | `PD6` | DIO | Warning LED (Yellow) | Digital Out | 2 Hz blink in FAULT/SAFE MODE. Stays OFF in normal operation. |
-| | `PD7` | DIO | Buzzer Alarm | Digital Out | Driven at 2 kHz using software toggling or Timer2 output. Active during FAULT/SAFE MODE. |
+| **PORTF** | `PF0` | `ADC0` | LM35 Temp Sensor | Analog Input | Engine temperature measurement (`R7 = 10Ω`, `C10 = 470nF` RC filter). LM35 output: 10 mV/°C. |
+| | `PF1` | `ADC1` | Battery Voltage Divider | Analog Input | Simulated battery voltage via `20V` rail + `R3 = 30kΩ` + `RV2 = 10kΩ` potentiometer (4:1 divider, 0–20V → 0–5V). |
+| **PORTB** | `PB4` | `OC0` (Timer0 PWM) | PWM Cooling Fan (`L298 ENA`) | Digital Out (PWM) | Fast PWM output driving `L298` H-bridge `ENA` (`IN1`/`IN2` tied fixed 5V/GND). `OCR0` controls duty cycle 0–255 (0–100%). |
+| **PORTC** | `PC0` | DIO | LCD `RS` (Register Select) | Digital Out | Selects LCD register: `LOW` = command/instruction, `HIGH` = character data. |
+| | `PC1` | DIO | LCD `EN` (Enable) | Digital Out | Data latched by HD44780 on falling edge of `EN` pulse (`LCD RW` is tied directly to `GND`). |
+| | `PC2` | DIO | LCD `D4` | Digital Out | 4-bit data bus LSB during data transfers (upper nibble first protocol). |
+| | `PC3` | DIO | LCD `D5` | Digital Out | 4-bit data bus. |
+| | `PC4` | DIO | LCD `D6` | Digital Out | 4-bit data bus. |
+| | `PC5` | DIO | LCD `D7` (MSB) | Digital Out | 4-bit data bus MSB. |
+| | `PC7` | DIO | `RS485/Mode-PIN` (`MAX485`) | Digital Out | `~RE`/`DE` control on `U3 (MAX485)`. Held `HIGH` in V1 so `RO` stays Hi-Z and does not contend with HC-05 on `PE0`. |
+| **PORTE** | `PE0` | `RXD0` (USART0) | HC-05 Bluetooth RX | UART Input | Receives ASCII command frames from Mobile App (`HC-05 TXD`). |
+| | `PE1` | `TXD0` (USART0) | HC-05 Bluetooth TX | UART Output | Transmits telemetry packets and DTC responses (`HC-05 RXD`). |
+| | `PE4` | `INT4` | Motor Encoder `ChA` | Reserved Input | Connected to motor driver feedback `INT0/FeedBack/chA`; masked in `System_Init_MCAL()`. |
+| | `PE5` | `INT5` | Motor Encoder `ChB` | Reserved Input | Connected to motor driver feedback `INT0/FeedBack/chB`; masked in `System_Init_MCAL()`. |
+| | `PE6` | `INT6` | Ignition Push Button | EXTI Falling Edge | Active-LOW button with `10kΩ` pull-up & `100Ω`/`100nF` RC debounce. Triggers `INT6` ISR. |
+| | `PE7` | `INT7` | Fault Reset Button | EXTI Falling Edge | Active-LOW button with `10kΩ` pull-up & `100Ω`/`100nF` RC debounce. Triggers `INT7` ISR for Safe Mode reset. |
+| **PORTD** | `PD2` | `RXD1` (USART1) | ESP-01 Wi-Fi RX | UART Input | Receives web commands and AT responses from `ESP-01 TX` (via `R20 = 10Ω`). |
+| | `PD3` | `TXD1` (USART1) | ESP-01 Wi-Fi TX | UART Output | Sends AT commands and JSON telemetry to `ESP-01 RX` (via `R24 = 10Ω`). |
+| | `PD4` | DIO | Power LED (Green `D1`) | Digital Out | Heartbeat indicator (`330Ω` series resistor). HIGH = ECU initialized; blinks 1 Hz in `RUN` mode. |
+| | `PD5` | DIO | Engine Status LED (Blue `D2`) | Digital Out | `330Ω` series resistor. HIGH = `RUN` mode active; OFF in all other states. |
+| | `PD6` | DIO | Warning LED (Yellow `D3`) | Digital Out | `330Ω` series resistor. Blinking / ON in `FAULT` and `SAFE MODE`; OFF in normal operation. |
+| | `PD7` | DIO | Buzzer Alarm (`BUZ1`) | Digital Out | Drives `BC547` NPN stage (`R19 = 1kΩ`) + `1N4148` flyback diode. Active during `FAULT`/`SAFE MODE`. |
 
 ---
 
@@ -346,7 +358,7 @@ The firmware is structured in a strict **4-layer architecture** inspired by the 
 │             MICROCONTROLLER ABSTRACTION LAYER  (MCAL)                │
 │                                                                      │
 │   DIO Driver    │  ADC Driver    │  Timer0/2 PWM Driver              │
-│   USART0 Driver │  USART1 Driver │  EXTI Driver (INT4/INT5)          │
+│   USART0 Driver │ USART1 Driver │  EXTI Driver (INT6/INT7)          │
 │                                                                      │
 │                 ╔══════════════════════╗                             │
 │                 ║   ATmega128 Silicon  ║                             │
@@ -1056,8 +1068,8 @@ The ECU is governed by a **6-state Finite State Machine (FSM)**. Each state defi
 | **`START`** | Status LED: Blink | OFF | OFF | `MODE: START` | Executes full hardware self-test and sensor validation sequence. Transitions to RUN on pass, FAULT on failure. |
 | **`RUN`** | Status LED: ON | Dynamic (0–100%) | OFF | `MODE: RUN` | Normal operation. ADC sampling active, PWM fan controlled, LCD and wireless telemetry broadcasting. |
 | **`DIAGNOSTIC`** | Status LED: ON | Maintained | OFF | `MODE: DIAG` | Triggered by remote command. Transmits extended diagnostic report over both USART channels, then returns to RUN. |
-| **`FAULT`** | Warning LED: 2Hz Blink | OFF (cut) | 2kHz ON | `MODE: FAULT` | Fault detected. Fan PWM immediately cut, alarm activated. Automatically transitions to SAFE MODE. |
-| **`SAFE MODE`** | Warning LED: Steady ON | OFF (locked) | Intermittent | `MODE: SAFE` | System locked. Rejects ignition commands. Waits for fault clear + reset signal to transition back to OFF. |
+| **`FAULT`** | Warning LED: ON | Active | Buzzer ON | `MODE: FAULT` | Fault detected. Logs DTC to EEPROM, activates alarm, and transitions to SAFE MODE. |
+| **`SAFE MODE`** | Warning LED: Blink | 100% Failsafe Cooling | Intermittent | `MODE: SAFE` | System locked. Forces maximum emergency cooling, rejects ignition commands, waits for fault clear + `INT7` reset signal to return to `OFF`. |
 
 ### State Transition Table
 
@@ -1109,8 +1121,8 @@ flowchart TB
     subgraph Inputs ["🔌 Sensor & Control Inputs"]
         LM35["🌡️ LM35 Temp Sensor\n(PF0 / ADC0)"]
         POT["🔋 Battery Potentiometer\n(PF1 / ADC1)"]
-        BTN_IGN["🔘 Ignition Button\n(PE4 / INT4)"]
-        BTN_RST["🔘 Fault Reset Button\n(PE5 / INT5)"]
+        BTN_IGN["🔘 Ignition Button\n(PE6 / INT6)"]
+        BTN_RST["🔘 Fault Reset Button\n(PE7 / INT7)"]
     end
 
     subgraph MCU ["🧠 ATmega128 @ 16 MHz — Gestell Firmware"]
@@ -1123,7 +1135,7 @@ flowchart TB
     end
 
     subgraph Outputs ["⚡ Actuators & Displays"]
-        LCD["📟 LCD 20x4 Display\n(4-bit / PORTC)\nRefresh: 200 ms"]
+        LCD["📟 LCD 20x4 Display\n(4-bit / PORTC PC0..PC5)\nRefresh: 200 ms"]
         FAN["🌀 PWM Cooling Fan\n(PB4 / OC0)"]
         LED_PWR["🟢 Power LED\n(PD4) Heartbeat"]
         LED_STS["🔵 Status LED\n(PD5) RUN Active"]
@@ -1250,7 +1262,7 @@ The ECU implements a complete **Fault Detection, Isolation, and Recovery (FDIR)*
 [![Gestell](https://img.shields.io/badge/Gestell-Embedded%20Solutions-1f6feb?style=flat-square&logo=cpu&logoColor=white)](https://github.com)&nbsp;
 [![ATmega128](https://img.shields.io/badge/MCU-ATmega128%20AVR%2016MHz-da3633?style=flat-square)](https://github.com)&nbsp;
 [![AUTOSAR](https://img.shields.io/badge/Architecture-AUTOSAR%20Layered-6f42c1?style=flat-square)](https://github.com)&nbsp;
-[![Status](https://img.shields.io/badge/Project-Completed-238636?style=flat-square)](https://github.com)&nbsp;
+[![Status](https://img.shields.io/badge/Project-V1%20Active-238636?style=flat-square)](https://github.com)&nbsp;
 [![License](https://img.shields.io/badge/License-MIT-6e7681?style=flat-square)](https://github.com)
 
 <br/>

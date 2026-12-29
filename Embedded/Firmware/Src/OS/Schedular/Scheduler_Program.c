@@ -68,8 +68,6 @@ static bool Scheduler_StrEquals(const char* s1, const char* s2)
  */
 void Scheduler_Init(void)
 {
-    uint8_t count = 0 ;
-
     /* diable global interrupts*/
     GIE_Disable();
 
