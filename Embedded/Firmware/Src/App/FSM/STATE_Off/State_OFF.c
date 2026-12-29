@@ -49,18 +49,19 @@ static void State_OFF_IgnitionCallback(void)
 
 void State_OFF_OnEntry(void)
 {
-    /* 1. Silence actuators: stop fan, turn off status/warning LEDs, silence buzzer */
-    hFAN_Stop();
+    /* 1. Silence actuators: release FAILSAFE mode, stop fan, turn off LEDs, silence buzzer */
+    hFAN_Init();
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
     hLED_SetState(LED_WARNING_YELLOW, LED_STATE_OFF);
     hBUZZER_SetState(BUZZER_STATE_OFF);
 
-    /* 2. Update LCD cockpit layout to standby mode */
+    /* 2. Update LCD cockpit layout to standby mode (flushed by 200ms LCD task) */
     hLCD_WriteString(0, 0, "MODE: OFF | IGN: OFF");
-    hLCD_UpdateDirtyLines();
 
     /* 3. Update shared ignition state to off */
     g_ignitionControl.ignitionState = false;
+    g_ecuData.ignitionActive = false;
+    g_ecuData.fanDutyPct = 0U;
 
     // Scheduler_DisableTask("ADC");
 

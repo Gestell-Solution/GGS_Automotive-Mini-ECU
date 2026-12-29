@@ -19,8 +19,9 @@
 
 static SchedulerTask_t      g_taskTable[SCHEDULER_MAX_TASKS];
 static uint8_t              g_activeTaskCount = 0U;
-static volatile uint32_t    g_sysTick_ms      = 0U;
-static volatile uint32_t    g_uptimeSeconds   = 0U;
+static volatile uint32_t    g_sysTick_ms       = 0U;
+static volatile uint32_t    g_uptimeSeconds    = 0U;
+static volatile uint8_t     g_subSecondTicks   = 0U;
 static volatile bool        g_schedulerRunning = false;
 static volatile bool        g_overrunDetected  = false;
 
@@ -75,6 +76,7 @@ void Scheduler_Init(void)
     g_activeTaskCount = 0U ;
     g_sysTick_ms = 0U ;
     g_uptimeSeconds = 0U;
+    g_subSecondTicks = 0U;
     g_overrunDetected  = false;
     g_schedulerRunning = false;
 
@@ -232,9 +234,11 @@ void Scheduler_Tick_ISR(void)
    /* Increment 10ms millisecond counter */
    g_sysTick_ms += SCHEDULER_TICK_MS;
 
-   /* Check for whole second rollover */
-   if ((g_sysTick_ms % 1000U) == 0U)
+   /* Track whole second rollover without 32-bit modulo in ISR */
+   g_subSecondTicks++;
+   if (g_subSecondTicks >= (uint8_t)(1000U / SCHEDULER_TICK_MS))
    {
+        g_subSecondTicks = 0U;
         g_uptimeSeconds++;
    }
 

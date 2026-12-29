@@ -61,17 +61,12 @@ void State_RUN_OnEntry(void)
     g_lastHeartbeatToggle_ms = Scheduler_GetUptime_ms();
     hLED_SetState(LED_POWER_GREEN, LED_STATE_ON);
 
-    /* Turn ON Blue Blue Engine / Telemetry Status LED (PD5) */
+    /* Turn ON Blue Engine / Telemetry Status LED (PD5) */
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_ON);
-
-    /* Enable cyclic application tasks */
-    // Scheduler_EnableTask("ADC");
-    // Scheduler_EnableTask("LCD");
-    // Scheduler_EnableTask("TELE");
+    g_ecuData.ignitionActive = true;
 
     /* Update LCD status line */
     hLCD_WriteString(FirstLine, 0, "MODE: RUN | IGN: ON");
-    hLCD_UpdateDirtyLines();
 
     /* 4. Register ignition EXTI callback for STATE_RUN */
     mEXTI_SetCallback((uint8_t)EXTI_Line_INT6, State_RUN_IgnitionCallback);
@@ -131,6 +126,5 @@ void State_RUN_OnExit(void)
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
     hLED_SetState(LED_POWER_GREEN, LED_STATE_OFF);
     hLCD_Clear();
-    hLCD_UpdateDirtyLines();
 }
 #endif

@@ -15,7 +15,7 @@
 
 #include "FSM_Interface.h"
 #include "FSM_Config.h"
-#include "../../../Mcal/Atmega128Register.h"
+#include "../../../Mcal/Gie/GIE_Interface.h"
 #include "../../../OS/Schedular/Scheduler_Interface.h"
 #include "../../../App/FSM/STATE_Off/State_OFF.h"
 #include "../../../App/FSM/STATE_Start/State_START.h"
@@ -134,21 +134,18 @@ Std_ReturnType FSM_Transition(ECU_State_t targetState)
         return ENotOk;
     }
 
-    // Enter Critical Section (save SREG and cli())
-    uint8_t temp = SREG_Reg;
-
-    // clear global interrupt enable bit inside SREG register
-    cli();
-    // Execute Exit Action of active state, achieving AC-4
+    // Execute Exit Action of active state outside critical section
     if (g_fsmStateTable[g_ecuData.currentState].onExit != Null)
     {
         g_fsmStateTable[g_ecuData.currentState].onExit();
     }
 
-    // Update state variables
+    // Atomically swap state variables using MCAL GIE critical section
+    uint8_t sreg = GIE_SaveAndDisable();
     g_ecuData.previousState = g_ecuData.currentState;
     g_ecuData.currentState = targetState;
     g_ecuData.stateEntryTimestamp_ms = Scheduler_GetUptime_ms();
+    GIE_Restore(sreg);
 
     // Execute Entry Action of target state
     if (g_fsmStateTable[targetState].onEntry != Null)
@@ -156,8 +153,6 @@ Std_ReturnType FSM_Transition(ECU_State_t targetState)
         g_fsmStateTable[targetState].onEntry();
     }
 
-    // Restore SREG and return
-    SREG_Reg = temp;
     return EOk;
 }
 
@@ -226,10 +221,10 @@ void FSM_UpdateCommsStatus(bool btActive, bool wifiActive)
     g_ecuData.wifiConnected = wifiActive;
 }
 
-void FSM_SampleTask()
+void FSM_SampleTask(void)
 {
     float temp = hLM35_ReadTemp_C();
-    float volt = hBATT_GetLastVoltage_V();
+    float volt = hBATT_ReadVoltage_V();
     FSM_UpdateSensors(temp, volt);
     FSM_UpdateActuators(hFAN_GetSpeed());
     if (FSM_GetState() == StateRun)

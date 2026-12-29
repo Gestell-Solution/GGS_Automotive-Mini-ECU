@@ -13,11 +13,11 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "../../Common/Config.h"
-#include "../../Common/Definition.h"
-#include "../../Common/MacroFunction.h"
-#include "../../Hal/Lcd/Lcd_Interface.h"
-#include "../../Hal/Sensors/LM35/LM35_Interface.h"
+#include "../../../Common/Config.h"
+#include "../../../Common/Definition.h"
+#include "../../../Common/MacroFunction.h"
+#include "../../../Hal/Lcd/Lcd_Interface.h"
+#include "../../../Hal/Sensors/LM35/LM35_Interface.h"
 #include "../../../OS/Schedular/Scheduler_Interface.h"
 #include "../../DTC/DTC_Manager_Interface.h"
 #include "../CORE/FSM_Interface.h"

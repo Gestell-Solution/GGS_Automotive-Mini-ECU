@@ -35,8 +35,11 @@ static LCD_CockpitControlBlock_t g_cockpit;
  */
 
 static const uint8_t g_customIcons[5][8] = {
-    {0x06U, 0x09U, 0x09U, 0x06U, 0x00U, 0x00U, 0x00U, 0x00U}, /* Degree  */
-    {0x0EU, 0x11U, 0x15U, 0x15U, 0x11U, 0x11U, 0x1FU, 0x00U}, /* Battery */
+    {0x06U, 0x09U, 0x09U, 0x06U, 0x00U, 0x00U, 0x00U, 0x00U}, /* 0: Degree    */
+    {0x0EU, 0x11U, 0x15U, 0x15U, 0x11U, 0x11U, 0x1FU, 0x00U}, /* 1: Battery   */
+    {0x04U, 0x15U, 0x0EU, 0x1FU, 0x0EU, 0x15U, 0x04U, 0x00U}, /* 2: Fan       */
+    {0x04U, 0x16U, 0x0DU, 0x06U, 0x0DU, 0x16U, 0x04U, 0x00U}, /* 3: Bluetooth */
+    {0x00U, 0x0EU, 0x11U, 0x04U, 0x0AU, 0x00U, 0x04U, 0x00U}  /* 4: Wi-Fi     */
 };
 
 /* =========================================================================
@@ -352,8 +355,16 @@ void LCD_Cockpit_RenderLiveScreen(void)
     /* 4. Synthesize Line 2 (TEMPERATURE & BATTERY) */
     memset(g_cockpit.stagedBuffers[1U], ' ', LCD_COCKPIT_COLS);
     LCD_Cockpit_PutString(g_cockpit.stagedBuffers[1U], 0U, tempStr);
-    g_cockpit.stagedBuffers[1U][4U] = LCD_ICON_DEGREE[0];
-    g_cockpit.stagedBuffers[1U][5U] = 'C';
+    if (p->engineTemp_C >= 99.95f)
+    {
+        g_cockpit.stagedBuffers[1U][5U] = LCD_ICON_DEGREE[0];
+        g_cockpit.stagedBuffers[1U][6U] = 'C';
+    }
+    else
+    {
+        g_cockpit.stagedBuffers[1U][4U] = LCD_ICON_DEGREE[0];
+        g_cockpit.stagedBuffers[1U][5U] = 'C';
+    }
     g_cockpit.stagedBuffers[1U][11U] = LCD_ICON_BATTERY[0];
     LCD_Cockpit_PutString(g_cockpit.stagedBuffers[1U], 13U, battStr);
     g_cockpit.stagedBuffers[1U][17U] = 'V';

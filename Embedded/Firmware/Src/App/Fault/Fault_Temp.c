@@ -22,6 +22,7 @@
 #include "../FSM/CORE/FSM_Interface.h"
 #include "../../OS/Schedular/Scheduler_Interface.h"
 #include "../../Hal/Actuators/Fan/FAN_Interface.h"
+#include "Fault_Sensor.h"
 /**
 - @brief Stores the internal state of the over-temperature fault detector.
  *
@@ -103,13 +104,11 @@ bool Fault_Temp_Monitor(float currentTemp_C)
 
         if (g_faultTempControl.overTempTripCounter >= FAULT_TEMP_DEBOUNCE_CYCLES)
         {
-            g_faultTempControl.faultTripTimestamp_ms = Scheduler_GetUptime_ms();
-            g_ecuData.activeDTC = DtcF001OverTemp;
-
-            hFAN_ForceMax();
-
             if (FSM_Transition(StateFault) == True)
             {
+                g_faultTempControl.faultTripTimestamp_ms = Scheduler_GetUptime_ms();
+                g_ecuData.activeDTC = DtcF001OverTemp;
+                hFAN_ForceMax();
                 g_faultTempControl.faultActive = true;
             }
 
@@ -188,9 +187,24 @@ bool Fault_Temp_IsActive(void)
     return g_faultTempControl.faultActive;
 }
 
-void Fault_TempTask()
+void Fault_TempTask(void)
 {
+    EcuState_t state = FSM_GetState();
+    if ((state != StateRun) && (state != StateDiagnostic))
+    {
+        return;
+    }
+
     float currentTemp_C = hLM35_ReadTemp_C();
-    Fault_Temp_Monitor(currentTemp_C);
+    uint16_t rawTemp = hLM35_GetLastRawADC();
+    if ((rawTemp <= FAULT_SENSOR_ADC_SHORT_LIMIT) ||
+        (rawTemp >= FAULT_SENSOR_ADC_OPEN_LIMIT))
+    {
+        /* Let Fault_Sensor_Task handle open/short harness faults as F003 */
+        g_faultTempControl.overTempTripCounter = 0U;
+        return;
+    }
+
+    (void)Fault_Temp_Monitor(currentTemp_C);
 }
 
