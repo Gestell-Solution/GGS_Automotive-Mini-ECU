@@ -11,6 +11,8 @@
  */
 #include "Fault_Sensor.h"
 #include "../FSM/CORE/FSM_Interface.h"
+#include "../../Hal/Sensors/LM35/LM35_Interface.h"
+#include "../../Hal/Sensors/Batt/BATT_Interface.h"
 /** @brief Internal control block instance for sensor fault detection. */
 static FaultSensorControlBlock_t g_faultSensorControl;
 
@@ -102,9 +104,9 @@ bool Fault_Sensor_Monitor(uint16_t rawAdcTemp, uint16_t rawAdcBatt)
             g_faultSensorControl.channelFaultActive[SENSOR_CH_BATT] = false;
         }
 
-        g_ecuData.activeDTC              = DtcF003SensorError;
-      if (FSM_Transition(StateFault) == True)
+        if (FSM_Transition(StateFault) == True)
         {
+            g_ecuData.activeDTC = DtcF003SensorError;
             g_faultSensorControl.faultActive = true;
         }
         return true;
@@ -176,8 +178,14 @@ bool Fault_Sensor_IsActive(void)
 
 void Fault_Sensor_Task(void)
 {
-    uint16_t rawAdcTemp = g_faultSensorControl.rawAdcCounts[SENSOR_CH_TEMP];
-    uint16_t rawAdcBatt = g_faultSensorControl.rawAdcCounts[SENSOR_CH_BATT];
+    EcuState_t state = FSM_GetState();
+    if ((state != StateRun) && (state != StateDiagnostic))
+    {
+        return;
+    }
+
+    uint16_t rawAdcTemp = hLM35_GetLastRawADC();
+    uint16_t rawAdcBatt = hBATT_GetLastRawADC();
 
     (void)Fault_Sensor_Monitor(rawAdcTemp, rawAdcBatt);
 }

@@ -48,12 +48,11 @@ Std_ReturnType hBUZZER_SetState(BuzzerState_t state)
     {
         return ENotOk;
     }
-    g_buzzerControl = (BuzzerControlBlock_t){
-        .state = state,
-        .mode = BUZZER_MODE_CONTINUOUS,
-        .tickCounter_ms = Low,
-    };
-    mDIO_WritePin(Buzzer_GroupD, Buzzer_Pin7, (state == BUZZER_STATE_ON) ? Dio_High : Dio_Low);
+    g_buzzerControl.state          = state;
+    g_buzzerControl.mode           = BUZZER_MODE_CONTINUOUS;
+    g_buzzerControl.beepPeriod_ms  = Low;
+    g_buzzerControl.tickCounter_ms = Low;
+    mDIO_WritePin(g_buzzerControl.group, g_buzzerControl.pin, (state == BUZZER_STATE_ON) ? Dio_High : Dio_Low);
     return EOk;
 }
 
@@ -62,7 +61,7 @@ Std_ReturnType hBUZZER_SetState(BuzzerState_t state)
  */
 void hBUZZER_On(void)
 {
-    Buzzer_SetState(BUZZER_STATE_ON);
+    (void)hBUZZER_SetState(BUZZER_STATE_ON);
 }
 
 /**
@@ -70,7 +69,7 @@ void hBUZZER_On(void)
  */
 void hBUZZER_Off(void)
 {
-    Buzzer_SetState(BUZZER_STATE_OFF);
+    (void)hBUZZER_SetState(BUZZER_STATE_OFF);
 }
 
 /**
@@ -92,14 +91,16 @@ Std_ReturnType hBUZZER_SetBeep(uint8_t beepFreq_hz)
     {
         return ENotOk;
     }
-    uint16_t halfperiod = 1000 / (2 * beepFreq_hz);
-    g_buzzerControl = (BuzzerControlBlock_t){
-        .beepPeriod_ms = halfperiod,
-        .tickCounter_ms = Low,
-        .mode = BUZZER_MODE_BEEP,
-        .state = BUZZER_STATE_ON,
-    };
-    mDIO_WritePin(Buzzer_GroupD, Buzzer_Pin7, Dio_High);
+    uint16_t halfperiod = 1000U / (2U * (uint16_t)beepFreq_hz);
+    if (halfperiod == 0U)
+    {
+        halfperiod = 1U;
+    }
+    g_buzzerControl.beepPeriod_ms  = halfperiod;
+    g_buzzerControl.tickCounter_ms = Low;
+    g_buzzerControl.mode           = BUZZER_MODE_BEEP;
+    g_buzzerControl.state          = BUZZER_STATE_ON;
+    mDIO_WritePin(g_buzzerControl.group, g_buzzerControl.pin, Dio_High);
     return EOk;
 }
 

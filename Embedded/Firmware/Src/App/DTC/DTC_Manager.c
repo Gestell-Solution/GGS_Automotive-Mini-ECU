@@ -13,12 +13,15 @@ static DtcCode_t currentActiveDTC = DtcNone;
 void DTC_Init(void)
 {
     DTC_Header_t header = {0};
+    currentActiveDTC = DtcNone;
 
     (void)mEEPROM_Init();
     (void)mEEPROM_ReadBlock(DTC_EEPROM_BASE_ADDR, &header, (uint16_t)sizeof(DTC_Header_t));
 
-    /* Verify Magic Byte and Schema Version */
-    if ((header.magic != DTC_MAGIC_BYTE) || (header.version != DTC_LAYOUT_VERSION))
+    /* Verify Magic Byte, Schema Version, and Header Checksum */
+    if ((header.magic != DTC_MAGIC_BYTE) ||
+        (header.version != DTC_LAYOUT_VERSION) ||
+        (header.checksum != (uint8_t)(header.magic ^ header.version)))
     {
         /* Uninitialized or corrupted EEPROM: format cleanly */
         header.magic = DTC_MAGIC_BYTE;
@@ -59,7 +62,6 @@ void DTC_Init(void)
             }
         }
     }
-    currentActiveDTC = DtcNone;
 }
 /**
  * @fn void DTC_Log(DtcCode_t code, uint32_t timestamp_s, int16_t freezeFrame)
@@ -250,7 +252,9 @@ bool DTC_IsStored(DtcCode_t code)
 {
     for (uint8_t i = 0; i < dtcCacheCount; i++)
     {
-        if (dtcCache[i].code == (uint8_t)code)
+        if ((dtcCache[i].code == (uint8_t)code) &&
+            ((dtcCache[i].statusFlags & DTC_FLAG_ACTIVE) != 0U) &&
+            ((dtcCache[i].statusFlags & DTC_FLAG_CLEARED) == 0U))
         {
             return true;
         }

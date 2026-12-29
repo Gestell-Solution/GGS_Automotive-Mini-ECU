@@ -35,7 +35,10 @@ void     hBATT_Init(void)
     /* Schematic voltage divider: 20V -> R3(30k) + RV2(10k) -> 5V max
      * Vadc = Vbatt * (10k / (30k + 10k)) = Vbatt / 4
      * Vbatt (mV) = (raw * 20000) / 1024 = (raw * 625) / 32 */
-    raw = mADC_ReadChannel((uint8_t)BATT_ADC_CHANNEL);
+    if (mADC_ReadChannelTimeout((uint8_t)BATT_ADC_CHANNEL, &raw) != ADC_Status_Ok)
+    {
+        raw = 0U;
+    }
     init_mV = (uint16_t)(((uint32_t)raw * BATT_SCALING_NUMERATOR) / BATT_SCALING_DENOMINATOR);
 
     /* we store the last result of raw */
@@ -69,8 +72,11 @@ uint16_t hBATT_ReadVoltage_mV(void)
     uint16_t sample_mV = 0 ;
     uint32_t sum = 0UL;
     uint16_t avg_mV = 0 ;
-    /* we read the raw value first */
-    raw = mADC_ReadChannel((uint8_t)BATT_ADC_CHANNEL);
+    /* we read the raw value first (bounded timeout) */
+    if (mADC_ReadChannelTimeout((uint8_t)BATT_ADC_CHANNEL, &raw) != ADC_Status_Ok)
+    {
+        return g_battControl.lastVoltage_mV;
+    }
   
     /* we store the last raw value */
     g_battControl.lastRawADC = raw ;

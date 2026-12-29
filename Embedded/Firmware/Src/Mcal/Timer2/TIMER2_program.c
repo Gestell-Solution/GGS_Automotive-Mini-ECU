@@ -75,7 +75,7 @@ void Scheduler_Tick_ISR(void)
 void mTimer2_Init_CTC_10ms(void)
 {
     /* Configure Timer2 in CTC mode with prescaler 1024 */
-    TCCR2_Reg |= (uint8_t)(Timer2_Mode_Select | Timer2_Prescaler_Select);
+    TCCR2_Reg = (uint8_t)(Timer2_Mode_Select | Timer2_Prescaler_Select);
     
 
     /* Set compare value for 10ms tick */
@@ -176,18 +176,22 @@ void mTimer2_ResetTick(void)
  */
 void mTimer2_SetCallback(Timer2_TickHook_t CallbackPtr)
 {
+    uint8_t sreg_save = SREG_Reg;
+    cli();
     g_timer2Callback = CallbackPtr;
+    SREG_Reg = sreg_save;
 }
 
 
 ISR(TIMER2_COMP_Vect)
 {
     /* Increment the system tick counter by 10 milliseconds */
-    g_sysTick_ms += 10UL; 
+    g_sysTick_ms += 10UL;
 
-
-    if ((g_sysTick_ms % 1000U) == 0U)
+    g_subSecondTicks++;
+    if (g_subSecondTicks >= 100U)
     {
+        g_subSecondTicks = 0U;
         g_uptime_seconds++;
     }
 

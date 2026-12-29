@@ -18,7 +18,7 @@
  * @brief     Maximum number of tasks supported in the static task table.
  * @details   Upper bound for registered periodic tasks (AC-1 & AC-5).
  */
-#define SCHEDULER_MAX_TASKS        8U
+#define SCHEDULER_MAX_TASKS        12U
 
 /**
  * @def       SCHEDULER_TICK_MS
