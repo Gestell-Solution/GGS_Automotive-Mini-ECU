@@ -8,8 +8,8 @@
  * @date      22/11/2026
  * @copyright Copyright (c) 2026, Gestell Company
  */
-#include "../../Common/Config.h"
-#include "../../Common/Definition.h"
+#include "../../../Common/Config.h"
+#include "../../../Common/Definition.h"
 
 #if ModuleFsmEnabled == Enable
 
@@ -40,14 +40,11 @@ void State_DIAG_OnEntry(void)
     DTC_GetActiveCode();
 
     /**
-     *  TODO: Dispatch payload to serial transmit buffers
+     *  TODO: Dispatch payload to serial transmit buffers (V2/V3)
+     *  Keep reportTransmitted = false in V1 so the session remains active until DIAG_SESSION_TIMEOUT_MS.
      */
     // Tele_BuildDiagReport();
     // Tele_BroadcastBothChannels();
-    /**
-     * Mark the diagnostic report as transmitted
-     */
-    g_diagSession.reportTransmitted = True;
 }
 /**
  * @brief Executes the periodic tasks and state logic during the diagnostic state.

@@ -40,30 +40,27 @@ void State_FAULT_OnEntry(void)
     g_safeModeControl.resetSignalReceived = false;
     g_safeModeControl.recoveryConditionsMet = false;
     g_safeModeControl.faultEntryTimestamp_ms = Scheduler_GetUptime_ms();
-    g_safeModeControl.lockedDTC = g_ecuData.activeDTC;
+    g_safeModeControl.lockedDTC = (g_ecuData.activeDTC != DtcNone) ? g_ecuData.activeDTC : DTC_GetActiveCode();
+    g_ecuData.activeDTC = g_safeModeControl.lockedDTC;
+    g_ecuData.ignitionActive = false;
 
+    hFAN_ForceMax();
+    FSM_UpdateActuators(100U);
     DTC_Log(g_safeModeControl.lockedDTC, Scheduler_GetUptime_s(), 0);
-    hBUZZER_SetBeep(BUZZER_STATE_ON);
-    hLED_SetState(LED_WARNING_YELLOW, LED_STATE_ON);
+    (void)hBUZZER_SetBeep(2U);
+    (void)hLED_SetState(LED_WARNING_YELLOW, LED_STATE_ON);
+    (void)hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
     mEXTI_SetCallback(EXTI_Line_INT7, Reset_CallBack);
 }
 
 /**
  * @brief   Cyclic execution handler for STATE_FAULT.
- * @details Monitors critical fault persistence and transitions the FSM into
- *          STATE_SAFE_MODE once immediate stabilization completes.
+ * @details Immediately transitions the FSM from STATE_FAULT into STATE_SAFE_MODE
+ *          within the 50 ms safety latency budget.
  */
 void State_FAULT_OnRun(void)
 {
-    if (Event_Consume(EVENT_FAULT_RESET) & EVENT_FAULT_RESET)
-    {
-        g_safeModeControl.resetSignalReceived = true;
-    }
-
-    if (State_SAFE_MODE_IsRecoveryAllowed() == True)
-    {
-        (void)FSM_Transition(STATE_SAFE_MODE);
-    }
+    (void)FSM_Transition(STATE_SAFE_MODE);
 }
 
 /**
@@ -89,24 +86,48 @@ void State_SAFE_MODE_OnEntry(void)
      * Enforce emergency cooling
      */
     hFAN_ForceMax();
+    FSM_UpdateActuators(100U);
     /**
-     * Enforce warning indication
+     * Enforce warning indication (2 Hz blink & 2 Hz beep)
      */
-    hLED_Blink(LED_WARNING_YELLOW, 250U);
-    hBUZZER_SetBeep(BUZZER_MODE_BEEP);
-    hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
+    (void)hLED_Blink(LED_WARNING_YELLOW, 2U);
+    (void)hBUZZER_SetBeep(2U);
+    (void)hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
+    (void)hLED_SetState(LED_POWER_GREEN, LED_STATE_OFF);
     /**
      * Update LCD cockpit display
      */
     hLCD_WriteString(FirstLine, 0, "MODE: SAFE | ALARM!");
     hLCD_WriteString(SecondLine, 0, "COOLING AT 100%");
-    hLCD_WriteString(ThirdLine, 0, "DTC: F00%d ACTIVE");
-    hLCD_WriteString(FourthLine, 0, "PRESS RESET TO CLEAR");
+    switch (g_safeModeControl.lockedDTC)
+    {
+        case DtcF001OverTemp:
+            hLCD_WriteString(ThirdLine, 0, "DTC: F001 ACTIVE    ");
+            break;
+        case DtcF002BatteryFault:
+            hLCD_WriteString(ThirdLine, 0, "DTC: F002 ACTIVE    ");
+            break;
+        case DtcF003SensorError:
+            hLCD_WriteString(ThirdLine, 0, "DTC: F003 ACTIVE    ");
+            break;
+        case DtcF004CommsTimeout:
+            hLCD_WriteString(ThirdLine, 0, "DTC: F004 ACTIVE    ");
+            break;
+        case DtcF005Watchdog:
+            hLCD_WriteString(ThirdLine, 0, "DTC: F005 ACTIVE    ");
+            break;
+        case DtcNone:
+        default:
+            hLCD_WriteString(ThirdLine, 0, "DTC: NONE           ");
+            break;
+    }
+    hLCD_WriteString(FourthLine, 0, "PRESS INT7 TO RESET ");
     /**
-     * Clear recovery flags
+     * Clear recovery flags (resetSignalReceived must be pressed while in SAFE_MODE)
      */
     g_safeModeControl.recoveryConditionsMet = false;
     g_safeModeControl.resetSignalReceived = false;
+    Event_Clear(EVENT_FAULT_RESET);
 }
 
 /**
@@ -175,7 +196,14 @@ void State_SAFE_MODE_OnExit(void)
  */
 uint8_t State_SAFE_MODE_IsRecoveryAllowed(void)
 {
-    g_safeModeControl.recoveryConditionsMet = (g_ecuData.batteryVoltage_V >= BatteryVoltageMin) && (g_ecuData.batteryVoltage_V <= BatteryVoltageMax) && (g_ecuData.engineTemp_C < EngineTempMax);
+    bool tempOk = Fault_Temp_IsRecoveryAllowed(g_ecuData.engineTemp_C);
+    bool battOk = Fault_Batt_IsActive()
+                  ? Fault_Batt_IsRecoveryAllowed(g_ecuData.batteryVoltage_V)
+                  : ((g_ecuData.batteryVoltage_V >= SAFE_MODE_BATT_MIN_RECOVERY_V) &&
+                     (g_ecuData.batteryVoltage_V <= SAFE_MODE_BATT_MAX_RECOVERY_V));
+    bool sensorOk = Fault_Sensor_IsRecoveryAllowed(hLM35_GetLastRawADC(), hBATT_GetLastRawADC());
+
+    g_safeModeControl.recoveryConditionsMet = (tempOk && battOk && sensorOk) ? 1U : 0U;
 
     return (g_safeModeControl.recoveryConditionsMet && g_safeModeControl.resetSignalReceived);
 }

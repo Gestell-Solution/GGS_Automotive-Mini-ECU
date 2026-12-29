@@ -25,7 +25,11 @@ static LM35_ControlBlock_t g_lm35Control;
 void hLM35_Init(void)
 {
     mADC_Init();
-    uint16_t raw = mADC_ReadChannel(LM35_ADC_CHANNEL);
+    uint16_t raw = 0U;
+    if (mADC_ReadChannelTimeout(LM35_ADC_CHANNEL, &raw) != ADC_Status_Ok)
+    {
+        raw = 0U;
+    }
     g_lm35Control.lastRawADC = raw;
     int16_t temp10 = (int16_t)(((uint32_t)raw * 625UL) / 128UL);
     uint8_t i = 0;
@@ -42,7 +46,11 @@ void hLM35_Init(void)
 
 int16_t hLM35_ReadTemp_x10(void)
 {
-    uint16_t raw = mADC_ReadChannel(LM35_ADC_CHANNEL);
+    uint16_t raw = 0U;
+    if (mADC_ReadChannelTimeout(LM35_ADC_CHANNEL, &raw) != ADC_Status_Ok)
+    {
+        return g_lm35Control.lastTemp_x10;
+    }
     g_lm35Control.lastRawADC = raw;
     int16_t temp10 = (int16_t)(((uint32_t)raw * 625UL) / 128UL);
 

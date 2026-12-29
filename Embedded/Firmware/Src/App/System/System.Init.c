@@ -44,6 +44,15 @@ static System_BootInfo_t systemBootInfo = {
     .initStatus = SYS_INIT_OK,
     .watchdogArmed = false};
 /**
+ * @brief Periodic 10ms actuator driver update task (non-blocking LED blinking & Buzzer beeping).
+ */
+static void System_ActuatorsTask_10ms(void)
+{
+    hLED_UpdatePeriodic(10U);
+    hBUZZER_UpdatePeriodic(10U);
+}
+
+/**
  * @fn System_EvaluateResetSource
  * @brief Captures reset reason from MCAL WDT and clears hardware reset flags.
  */
@@ -185,7 +194,7 @@ void System_Init_HAL(void)
     hFAN_Init();
     hLED_Init();
     hLED_SetState(LED_POWER_GREEN, LED_STATE_ON);
-    hLED_SetState(LED_WARNING_YELLOW, LED_STATE_ON);
+    hLED_SetState(LED_WARNING_YELLOW, LED_STATE_OFF);
 
     /* 2. HD44780 20x4 Character LCD:
      *    - Apply 40 ms hardware power-on delay
@@ -246,11 +255,12 @@ void System_Init_OS(void)
     /* 4. Register Cyclic Tasks ( Function ( Task ) , Period_ms, offset in ms , Task Name) */
     /** @todo V2 CMD_PARSER */
     // Scheduler_AddTask(TASK_ID_CMD_PARSER,    10U,   1U,"cmd praser");
+    Scheduler_AddTask(System_ActuatorsTask_10ms, 10U, 0U, "Actuators");
+    Scheduler_AddTask(Fault_Sensor_Task, 20U, 1U, "SENSOR Monitor");
     Scheduler_AddTask(Fault_BatteryTask, 20U, 2U, "BATT Monitor");
     Scheduler_AddTask(Fault_TempTask, 20U, 2U, "TEMP Monitor");
-    Scheduler_AddTask(Fault_Sensor_Task, 20U, 2U, "SENSOR Monitor");
     Scheduler_AddTask(FSM_SampleTask, 50U, 3U, "FSM Sample");
-    Scheduler_AddTask(FSM_Run, 100U, 3U, "FSM RUN");
+    Scheduler_AddTask(FSM_Run, 20U, 3U, "FSM RUN");
     Scheduler_AddTask(LCD_Cockpit_RenderTask_200ms, 200U, 4U, "lcd refresh");
     Scheduler_AddTask(System_PetWatchdog, 1500U, 5U, "pet watchdog");
     /** @todo V2 TELEMETRY */

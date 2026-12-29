@@ -18,6 +18,7 @@
 #include "../FSM/CORE/FSM_Interface.h"
 #include "../../OS/Schedular/Scheduler_Interface.h"
 #include "../../Hal/Sensors/Batt/BATT_Interface.h"
+#include "Fault_Sensor.h"
 
 /* Private definitions */
 
@@ -108,10 +109,9 @@ bool Fault_Batt_Monitor(float currentVoltage_V)
         /* Reserve the over-voltage counter as recovery timer state. */
         g_faultBattControl.overVoltTripCounter = 0U;
 
-        g_ecuData.activeDTC = DtcF002BatteryFault;
-
         if (FSM_Transition(StateFault) == True)
         {
+            g_ecuData.activeDTC = DtcF002BatteryFault;
             g_faultBattControl.faultActive = true;
         }
 
@@ -237,10 +237,25 @@ bool Fault_Batt_IsActive(void)
     return g_faultBattControl.faultActive;
 }
 
-void Fault_BatteryTask()
+void Fault_BatteryTask(void)
 {
-    float currentVoltage_V = hBATT_ReadVoltage_V();
+    EcuState_t state = FSM_GetState();
+    if ((state != StateRun) && (state != StateDiagnostic))
+    {
+        return;
+    }
 
-    Fault_Batt_Monitor(currentVoltage_V);
+    float currentVoltage_V = hBATT_ReadVoltage_V();
+    uint16_t rawBatt = hBATT_GetLastRawADC();
+    if ((rawBatt <= FAULT_SENSOR_ADC_SHORT_LIMIT) ||
+        (rawBatt >= FAULT_SENSOR_ADC_OPEN_LIMIT))
+    {
+        /* Let Fault_Sensor_Task handle open/short harness faults as F003 */
+        g_faultBattControl.underVoltTripCounter = 0U;
+        g_faultBattControl.overVoltTripCounter  = 0U;
+        return;
+    }
+
+    (void)Fault_Batt_Monitor(currentVoltage_V);
 }
 

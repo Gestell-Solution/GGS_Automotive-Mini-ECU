@@ -23,6 +23,8 @@
 #include "../../DTC/DTC_Manager_Interface.h"
 #include "../CORE/FSM_Interface.h"
 #include "../../../Hal/Lcd/Lcd_Interface.h"
+#include "../../../Hal/Sensors/LM35/LM35_Interface.h"
+#include "../../../Hal/Sensors/Batt/BATT_Interface.h"
 #include "../../../Hal/Actuators/Buzzer/Buzzer_Interface.h"
 #include "../../../Hal/Actuators/Fan/FAN_Interface.h"
 #include "../../../Hal/Actuators/Led/LED_Interface.h"

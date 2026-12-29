@@ -39,22 +39,22 @@ static Std_ReturnType g_lcdStatus = ENotOk;
 /** @brief Flag indicating a hardware or ADC self-test fault occurred during POST. */
 static bool g_postFaultDetected = False;
 
+/** @brief Non-blocking consecutive faulty sample counters during POST. */
+static uint8_t g_badLm35Samples = 0U;
+static uint8_t g_badBattSamples = 0U;
+
 
 /**
  * @brief  Entry callback for STATE_START.
- * @details Initializes sensor, LCD, and fan drivers, resets control block state
- *          and flags, and displays the boot splash screen on the LCD.
+ * @details Resets fan PWM to 0% AUTO, resets control block state
+ *          and flags, and stages the boot splash screen on the LCD.
  * @todo V2: init HC05 and ESP-01
  * @return void
  */
 void State_START_OnEntry(void)
 {
-    /* Initialize sensors, display, and fan PWM */
-    hLM35_Init();
-    hBATT_Init();
-    hLCD_Init();
-    hFAN_Init(); /* Initializes and sets speed to zero */
-    hLED_Init();
+    /* Ensure fan starts at 0% AUTO mode */
+    hFAN_Init();
 
     /* Initialize control block flags and counters */
     g_startControl.startEntryTimestamp_ms = Scheduler_GetUptime_ms();
@@ -62,35 +62,40 @@ void State_START_OnEntry(void)
     g_startControl.selfTestPassed = False;
     g_startControl.selfTestStep = 0U;
     g_postFaultDetected = False;
+    g_badLm35Samples = 0U;
+    g_badBattSamples = 0U;
 
-    /* Check LCD status and render boot splash screen */
+    /* Check LCD cursor status and stage boot splash screen */
     g_lcdStatus = hLCD_SetCursor(FirstLine, 0);
     hLCD_WriteString(FirstLine, 0, "  GESTELL MINI-ECU  ");
     hLCD_WriteString(SecondLine, 0, "SELF-TEST RUNNING...");
     hLCD_WriteString(ThirdLine, 0, "CHECKING SENSORS...");
     hLCD_WriteString(FourthLine, 0, "SYSTEM V1.0.0-OFFLINE");
-    hLCD_UpdateDirtyLines();
 }
 
 /**
  * @brief  Cyclic execution callback for STATE_START.
- * @details Samples LM35 and battery ADC channels, checks LCD and fan status,
- *          logs corresponding DTCs on out-of-range readings, and handles FSM
- *          transitions to StateFault or StateRun.
+ * @details Non-blocking POST: triggers fresh LM35 and battery ADC reads,
+ *          checks LCD and fan status, latches DTCs after consecutive bad samples,
+ *          and transitions to StateFault or StateRun.
  * @return void
  */
 void State_START_OnRun(void)
 {
     uint32_t elapsed = Scheduler_GetUptime_ms() - g_startControl.startEntryTimestamp_ms;
-    uint16_t RawLM35[START_SAMPLES_TO_LATCH] = {0U};
-    uint16_t RawBATT[START_SAMPLES_TO_LATCH] = {0U};
+
+    /* Trigger fresh ADC samples (non-blocking across FSM_Run ticks) */
+    float tempC = (float)hLM35_ReadTemp_x10() / 10.0f;
+    float battV = (float)hBATT_ReadVoltage_mV() / 1000.0f;
+    uint16_t rawLM35 = hLM35_GetLastRawADC();
+    uint16_t rawBATT = hBATT_GetLastRawADC();
+    FSM_UpdateSensors(tempC, battV);
 
     /* LM35: validate unsaturated range */
-    for (uint16_t index = 0; index < START_SAMPLES_TO_LATCH; index++)
+    if ((rawLM35 < START_LM35_RAW_MIN) || (rawLM35 > START_LM35_RAW_MAX))
     {
-        RawLM35[index] = hLM35_GetLastRawADC();
-
-        if (RawLM35[index] < START_LM35_RAW_MIN || RawLM35[index] > START_LM35_RAW_MAX)
+        g_badLm35Samples++;
+        if (g_badLm35Samples >= START_SAMPLES_TO_LATCH)
         {
             g_postFaultDetected = True;
             if (g_ecuData.activeDTC == DtcNone)
@@ -99,30 +104,36 @@ void State_START_OnRun(void)
             }
             if (!DTC_IsStored(DtcF003SensorError))
             {
-                DTC_Log(DtcF003SensorError, Scheduler_GetUptime_s(), RawLM35[index]);
+                DTC_Log(DtcF003SensorError, Scheduler_GetUptime_s(), (int16_t)rawLM35);
             }
         }
-        mTimer2_DelayMs(START_SAMPLE_PERIOD_MS);
+    }
+    else
+    {
+        g_badLm35Samples = 0U;
     }
 
-    /* Battery: validate minimum threshold */
-    for (uint16_t index = 0; index < START_SAMPLES_TO_LATCH; index++)
+    /* Battery: validate harness saturation & minimum threshold */
+    if ((rawBATT < START_BATT_RAW_MIN) || (rawBATT > START_LM35_RAW_MAX))
     {
-        RawBATT[index] = hBATT_GetLastRawADC();
-
-        if (RawBATT[index] < START_BATT_RAW_MIN)
+        g_badBattSamples++;
+        if (g_badBattSamples >= START_SAMPLES_TO_LATCH)
         {
+            DtcCode_t battDtc = (rawBATT > START_LM35_RAW_MAX) ? DtcF003SensorError : DtcF002BatteryFault;
             g_postFaultDetected = True;
             if (g_ecuData.activeDTC == DtcNone)
             {
-                g_ecuData.activeDTC = DtcF002BatteryFault;
+                g_ecuData.activeDTC = battDtc;
             }
-            if (!DTC_IsStored(DtcF002BatteryFault))
+            if (!DTC_IsStored(battDtc))
             {
-                DTC_Log(DtcF002BatteryFault, Scheduler_GetUptime_s(), RawBATT[index]);
+                DTC_Log(battDtc, Scheduler_GetUptime_s(), (int16_t)rawBATT);
             }
         }
-        mTimer2_DelayMs(START_SAMPLE_PERIOD_MS);
+    }
+    else
+    {
+        g_badBattSamples = 0U;
     }
 
     /* LCD / fan check */
@@ -131,7 +142,7 @@ void State_START_OnRun(void)
         g_postFaultDetected = True;
         if (g_ecuData.activeDTC == DtcNone)
         {
-            g_ecuData.activeDTC = DtcF003SensorError;  
+            g_ecuData.activeDTC = DtcF003SensorError;
         }
     }
 
@@ -140,11 +151,12 @@ void State_START_OnRun(void)
     {
         if (g_ecuData.activeDTC == DtcNone)
         {
-            g_ecuData.activeDTC = DTC_GetActiveCode();  
+            g_ecuData.activeDTC = DTC_GetActiveCode();
         }
 
         g_startControl.selfTestComplete = True;
         g_startControl.selfTestPassed   = False;
+        g_ecuData.selfTestPassed        = False;
         (void)FSM_Transition(StateFault);
         return;
     }
@@ -153,13 +165,14 @@ void State_START_OnRun(void)
     {
         g_startControl.selfTestComplete = True;
         g_startControl.selfTestPassed   = True;
+        g_ecuData.selfTestPassed        = True;
         (void)FSM_Transition(StateRun);
     }
 }
 
 /**
  * @brief  Exit callback for STATE_START.
- * @details Resets control block fields and clears the LCD screen before leaving
+ * @details Resets control block fields and clears the LCD buffer before leaving
  *          the state.
  * @return void
  */
@@ -171,7 +184,6 @@ void State_START_OnExit(void)
     g_startControl.selfTestStep = 0U;
 
     hLCD_Clear();
-    hLCD_UpdateDirtyLines();
 }
 
 /**
