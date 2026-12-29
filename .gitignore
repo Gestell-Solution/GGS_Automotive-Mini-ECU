@@ -52,5 +52,5 @@ MobileApp/**/.env.*
 !MobileApp/**/.env.example
 
 # Proteus
-Project Backups/*
+Project Backups/
 *.pdsprj.*.workspace
