@@ -87,28 +87,29 @@ DEPS := $(OBJS:.o=.d)
 # 5. Unit Test Configuration (host GCC + Unity framework)
 # ------------------------------------------------------------------------------
 TEST_DIR       := Firmware/Test
+UNIT_TEST_DIR  := $(TEST_DIR)/Unit-Test
 TEST_BUILD_DIR := $(TEST_DIR)/build
 TEST_BIN_DIR   := $(TEST_BUILD_DIR)/test_bin
 COV_DIR        := $(TEST_BUILD_DIR)/coverage
-UNITY_SRC      := $(TEST_DIR)/vendor/Unity/src/unity.c
-MOCK_DIR       := $(TEST_DIR)/MockingFiles
-SUPPORT_DIR    := $(TEST_DIR)/support
+UNITY_SRC      := $(UNIT_TEST_DIR)/vendor/unity/src/unity.c
+MOCK_DIR       := $(UNIT_TEST_DIR)/Mocks
+SUPPORT_DIR    := $(UNIT_TEST_DIR)/support
 
 # NOTE: HOST_CC and GCOV must be the same GCC version to avoid .gcda mismatch
 HOST_CC     := gcc-13
 GCOV        := gcov-13
 LCOV        := lcov
 GENHTML     := genhtml
-HOST_CFLAGS := -O0 -g3 -Wall -Wextra -std=gnu99 -DTEST --coverage
+HOST_CFLAGS := -O0 -g3 -Wall -Wextra -std=gnu99 -DTEST --coverage -include $(SUPPORT_DIR)/RegisterSeam.h
 
-TEST_SRCS  := $(shell find $(TEST_DIR)/TestFiles -name 'test_*.c' 2>/dev/null)
-TEST_EXECS := $(patsubst $(TEST_DIR)/TestFiles/%.c,$(TEST_BIN_DIR)/%.elf,$(TEST_SRCS))
+TEST_SRCS  := $(shell find $(UNIT_TEST_DIR)/TestFiles -name 'test_*.c' 2>/dev/null)
+TEST_EXECS := $(patsubst $(UNIT_TEST_DIR)/TestFiles/%.c,$(TEST_BIN_DIR)/%.elf,$(TEST_SRCS))
 
 TEST_INC_FLAGS := \
-    -I$(TEST_DIR)/vendor/Unity/src \
-    $(addprefix -I,$(shell find $(TEST_DIR)/TestFiles -type d 2>/dev/null)) \
-    $(addprefix -I,$(shell find $(MOCK_DIR)           -type d 2>/dev/null)) \
-    $(addprefix -I,$(shell find $(SUPPORT_DIR)        -type d 2>/dev/null)) \
+    -I$(UNIT_TEST_DIR)/vendor/unity/src \
+    $(addprefix -I,$(shell find $(UNIT_TEST_DIR)/TestFiles -type d 2>/dev/null)) \
+    $(addprefix -I,$(shell find $(MOCK_DIR)                  -type d 2>/dev/null)) \
+    $(addprefix -I,$(shell find $(SUPPORT_DIR)               -type d 2>/dev/null)) \
     $(INC_FLAGS)
 
 # ------------------------------------------------------------------------------
@@ -164,14 +165,15 @@ flash: $(BIN_DIR)/$(PROJECT).hex
 # ------------------------------------------------------------------------------
 test: $(TEST_EXECS)
 	@echo "$(COLOR_GREEN)--- Running All Unit Tests ---$(COLOR_RESET)"
-	$(Q)for t in $^; do \
+	$(Q)rc=0; for t in $^; do \
 	    echo "$(COLOR_CYAN)[RUN]$(COLOR_RESET)   $$t"; \
-	    (cd `dirname $$t` && ./`basename $$t`) || true; \
-	done
-	@echo "$(COLOR_GREEN)--- Testing Complete ---$(COLOR_RESET)"
+	    (cd `dirname $$t` && ./`basename $$t`) || rc=1; \
+	done; \
+	echo "$(COLOR_GREEN)--- Testing Complete ---$(COLOR_RESET)"; \
+	exit $$rc
 
 # Dynamic test compilation with smart source resolution (same strategy as SAMCS)
-$(TEST_BIN_DIR)/%.elf: $(TEST_DIR)/TestFiles/%.c
+$(TEST_BIN_DIR)/%.elf: $(UNIT_TEST_DIR)/TestFiles/%.c
 	@mkdir -p $(dir $@)
 	@echo "$(COLOR_BLUE)[TEST CC]$(COLOR_RESET) $<"
 	$(Q)MODULE_NAME=$(subst test_,,$(notdir $<)); \
@@ -200,7 +202,7 @@ coverage: test
 	    --gcov-tool $(GCOV) \
 	    --ignore-errors gcov,source
 	$(Q)$(LCOV) --remove $(COV_DIR)/coverage.info \
-	    '*/vendor/*' '*/Tests/*' \
+	    '*/vendor/*' '*/TestFiles/*' '*/support/*' '*/Mocks/*' \
 	    --output-file $(COV_DIR)/coverage_filtered.info \
 	    --ignore-errors gcov,source
 	$(Q)if [ -s $(COV_DIR)/coverage_filtered.info ]; then \
@@ -232,7 +234,7 @@ misra:
 # ------------------------------------------------------------------------------
 size: $(BIN_DIR)/$(PROJECT).elf
 	@echo "$(COLOR_CYAN)======== Memory Usage: $(PROJECT) ($(MCU)) ========$(COLOR_RESET)"
-	$(Q)$(SIZE) --format=avr --mcu=$(MCU) $<
+	$(Q)$(SIZE) --format=avr --mcu=$(MCU) $< 2>/dev/null || $(SIZE) $<
 
 # ------------------------------------------------------------------------------
 # 13. Clean Targets
