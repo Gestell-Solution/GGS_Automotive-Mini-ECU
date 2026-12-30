@@ -32,9 +32,9 @@
 #define FAULT_SENSOR_ADC_OPEN_LIMIT     1014U
 /**
  * @def FAULT_SENSOR_ADC_VALID_MIN
- * @brief Minimum ADC count within the valid operating window for recovery.
+ * @brief Minimum ADC count within the valid operating window for recovery (~12.2 C on LM35).
  */
-#define FAULT_SENSOR_ADC_VALID_MIN      50U
+#define FAULT_SENSOR_ADC_VALID_MIN      25U
 /**
  * @def FAULT_SENSOR_ADC_VALID_MAX
  * @brief Maximum ADC count within the valid operating window for recovery.

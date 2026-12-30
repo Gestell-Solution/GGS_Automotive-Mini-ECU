@@ -185,7 +185,7 @@ void State_SAFE_MODE_OnRun(void)
             DTC_Clear(locked);
         }
 
-        for (uint8_t i = 0U; (i < 8U) && (DTC_GetActiveCode() != DtcNone); i++)
+        for (uint8_t i = 0U; (i < DTC_MAX_RECORDS) && (DTC_GetActiveCode() != DtcNone); i++)
         {
             DTC_Clear(DTC_GetActiveCode());
         }
@@ -240,6 +240,11 @@ uint8_t State_SAFE_MODE_IsRecoveryAllowed(void)
     g_safeModeControl.recoveryConditionsMet = (tempOk && battOk && sensorOk) ? 1U : 0U;
 
     return (g_safeModeControl.recoveryConditionsMet && g_safeModeControl.resetSignalReceived);
+}
+
+bool State_SAFE_MODE_AreConditionsMet(void)
+{
+    return (g_safeModeControl.recoveryConditionsMet != 0U);
 }
 
 #endif

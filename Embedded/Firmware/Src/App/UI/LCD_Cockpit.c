@@ -18,6 +18,7 @@
 #if (ModuleUiEnabled == Enable)
 
 #include "LCD_Cockpit.h"
+#include "../FSM/STATE_Safe_Mode/State_Safe_Mode.h"
 
 /**
  * @brief Central Cockpit Control Block holding staged line buffers and states.
@@ -451,6 +452,8 @@ void LCD_Cockpit_RenderSafeModeScreen(void)
 {
     g_cockpit.currentScreenMode = LCD_SCREEN_SAFE_MODE;
     const ECUData_t* p = FSM_GetECUData();
+    char tempStr[8];
+    char battStr[8];
 
     LCD_Cockpit_SetRowString(0U, "!CRITICAL FAULT DET!");
 
@@ -477,8 +480,36 @@ void LCD_Cockpit_RenderSafeModeScreen(void)
             break;
     }
 
-    LCD_Cockpit_SetRowString(2U, "COOLING FAN: 100% PW");
-    LCD_Cockpit_SetRowString(3U, "PRESS INT7 TO RESET ");
+    LCD_Cockpit_FormatFloat1dp(tempStr, sizeof(tempStr), p->engineTemp_C);
+    LCD_Cockpit_FormatFloat1dp(battStr, sizeof(battStr), p->batteryVoltage_V);
+
+    memset(g_cockpit.stagedBuffers[2U], ' ', LCD_COCKPIT_COLS);
+    LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 0U, "T:");
+    LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 2U, tempStr);
+    if (p->engineTemp_C >= 99.95f)
+    {
+        LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 7U, "C");
+        LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 9U, "V:");
+        LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 11U, battStr);
+        LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 15U, "V100%");
+    }
+    else
+    {
+        LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 6U, "C");
+        LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 8U, "V:");
+        LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 10U, battStr);
+        LCD_Cockpit_PutString(g_cockpit.stagedBuffers[2U], 14U, "V 100%");
+    }
+    g_cockpit.stagedBuffers[2U][LCD_COCKPIT_COLS] = '\0';
+
+    if (State_SAFE_MODE_AreConditionsMet())
+    {
+        LCD_Cockpit_SetRowString(3U, "READY: PRESS PE7 RST");
+    }
+    else
+    {
+        LCD_Cockpit_SetRowString(3U, "WAIT: FIX SENS & RST");
+    }
 }
 
 

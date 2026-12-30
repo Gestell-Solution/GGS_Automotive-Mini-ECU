@@ -49,8 +49,9 @@ static void State_OFF_IgnitionCallback(void)
 
 void State_OFF_OnEntry(void)
 {
-    /* 1. Silence actuators: release FAILSAFE mode, stop fan, turn off LEDs, silence buzzer */
+    /* 1. Silence actuators: release FAILSAFE mode, stop fan, turn off warning/status LEDs, silence buzzer */
     hFAN_Init();
+    hLED_SetState(LED_POWER_GREEN, LED_STATE_ON);
     hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
     hLED_SetState(LED_WARNING_YELLOW, LED_STATE_OFF);
     hBUZZER_SetState(BUZZER_STATE_OFF);

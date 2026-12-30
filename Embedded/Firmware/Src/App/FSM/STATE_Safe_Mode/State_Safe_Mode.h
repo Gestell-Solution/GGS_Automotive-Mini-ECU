@@ -118,4 +118,10 @@ void State_SAFE_MODE_OnExit(void);
  */
 uint8_t State_SAFE_MODE_IsRecoveryAllowed(void);
 
+/**
+ * @fn      bool State_SAFE_MODE_AreConditionsMet(void)
+ * @brief   Read-only query indicating whether sensor recovery conditions are currently satisfied.
+ */
+bool State_SAFE_MODE_AreConditionsMet(void);
+
 #endif /* STATE_SAFE_MODE_INTERFACE_H */ 

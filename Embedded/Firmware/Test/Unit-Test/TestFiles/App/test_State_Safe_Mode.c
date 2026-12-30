@@ -134,12 +134,14 @@ void test_State_SAFE_MODE_OnRun_DoesNotLatchPrematureResetButtonPress(void)
     /* Press PE7 while temperature is still too high (s_tempRecoveryOk = false) */
     Event_Set(EVENT_FAULT_RESET);
     State_SAFE_MODE_OnRun();
+    TEST_ASSERT_FALSE(State_SAFE_MODE_AreConditionsMet());
     TEST_ASSERT_EQUAL_UINT8(0U, s_transitionCalls);
 
     /* Temperature cools below hysteresis: must NOT auto-exit without fresh PE7 press */
     s_tempRecoveryOk = true;
     g_ecuData.engineTemp_C = 70.0f;
     State_SAFE_MODE_OnRun();
+    TEST_ASSERT_TRUE(State_SAFE_MODE_AreConditionsMet());
     TEST_ASSERT_EQUAL_UINT8(0U, s_transitionCalls);
     TEST_ASSERT_EQUAL(DtcF001OverTemp, s_storedDtc);
 

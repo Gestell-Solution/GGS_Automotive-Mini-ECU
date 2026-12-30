@@ -80,6 +80,8 @@ void test_Fault_Sensor_ShortToGnd_ClearsAndReArmsForSecondFault(void)
     TEST_ASSERT_EQUAL(DtcF003SensorError, s_dtcSeenInsideTransition);
 
     TEST_ASSERT_TRUE(Fault_Sensor_IsRecoveryAllowed(500U, 500U));
+    TEST_ASSERT_TRUE(Fault_Sensor_IsRecoveryAllowed(36U, 645U)); /* ~17.6 C room temp */
+    TEST_ASSERT_FALSE(Fault_Sensor_IsRecoveryAllowed(24U, 645U));
     Fault_Sensor_Clear();
     TEST_ASSERT_FALSE(Fault_Sensor_IsActive());
     TEST_ASSERT_EQUAL(DtcNone, g_ecuData.activeDTC);
