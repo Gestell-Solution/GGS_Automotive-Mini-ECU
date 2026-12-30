@@ -265,16 +265,6 @@ void System_Init_OS(void)
     Scheduler_AddTask(System_PetWatchdog, 1500U, 5U, "pet watchdog");
     /** @todo V2 TELEMETRY */
     // Scheduler_AddTask(TASK_ID_TELEMETRY,    500U,  5U,"telementry");
-
-    /* 5. Configure & Arm Hardware Watchdog Timer (Timeout = 2048 ms) */
-    if (mWDT_Enable((WDT_Timeout_t)WATCHDOG_TIMEOUT_2S) == WDT_Status_Ok)
-    {
-        systemBootInfo.watchdogArmed = true;
-    }
-    else
-    {
-        systemBootInfo.watchdogArmed = false;
-    }
 }
 
 /**
@@ -340,6 +330,16 @@ void System_Init(void)
 
     /* Phase 4: Application Core Logic */
     System_Init_APP();
+
+    /* Phase 5: Arm Hardware Watchdog after EEPROM/APP init completes */
+    if (mWDT_Enable((WDT_Timeout_t)WATCHDOG_TIMEOUT_2S) == WDT_Status_Ok)
+    {
+        systemBootInfo.watchdogArmed = true;
+    }
+    else
+    {
+        systemBootInfo.watchdogArmed = false;
+    }
 
     systemBootInfo.initStatus = SYS_INIT_OK;
 }

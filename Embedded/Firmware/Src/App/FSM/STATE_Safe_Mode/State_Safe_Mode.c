@@ -46,7 +46,31 @@ void State_FAULT_OnEntry(void)
 
     hFAN_ForceMax();
     FSM_UpdateActuators(100U);
-    DTC_Log(g_safeModeControl.lockedDTC, Scheduler_GetUptime_s(), 0);
+
+    if ((g_safeModeControl.lockedDTC != DtcNone) &&
+        !DTC_IsStored(g_safeModeControl.lockedDTC))
+    {
+        int16_t freezeFrame = 0;
+
+        switch (g_safeModeControl.lockedDTC)
+        {
+            case DtcF001OverTemp:
+                freezeFrame = hLM35_GetLastTemp_x10();
+                break;
+            case DtcF002BatteryFault:
+                freezeFrame = (int16_t)hBATT_GetLastVoltage_mV();
+                break;
+            case DtcF003SensorError:
+                freezeFrame = (int16_t)hBATT_GetLastRawADC();
+                break;
+            default:
+                freezeFrame = 0;
+                break;
+        }
+
+        DTC_Log(g_safeModeControl.lockedDTC, Scheduler_GetUptime_s(), freezeFrame);
+    }
+
     (void)hBUZZER_SetBeep(2U);
     (void)hLED_SetState(LED_WARNING_YELLOW, LED_STATE_ON);
     (void)hLED_SetState(LED_STATUS_BLUE, LED_STATE_OFF);
@@ -137,7 +161,17 @@ void State_SAFE_MODE_OnEntry(void)
  */
 void State_SAFE_MODE_OnRun(void)
 {
-    if (Event_Consume(EVENT_FAULT_RESET) & EVENT_FAULT_RESET)
+    EventMask_t resetEvt = Event_Consume(EVENT_FAULT_RESET);
+
+    /* Evaluate environmental/sensor recovery thresholds before latching reset input */
+    (void)State_SAFE_MODE_IsRecoveryAllowed();
+
+    if (g_safeModeControl.recoveryConditionsMet == 0U)
+    {
+        /* Do not latch premature INT7 presses while fault conditions still persist */
+        g_safeModeControl.resetSignalReceived = false;
+    }
+    else if ((resetEvt & EVENT_FAULT_RESET) != 0U)
     {
         g_safeModeControl.resetSignalReceived = true;
     }

@@ -66,7 +66,10 @@ bool Fault_Sensor_Monitor(uint16_t rawAdcTemp, uint16_t rawAdcBatt)
     if ((rawAdcTemp <= FAULT_SENSOR_ADC_SHORT_LIMIT) ||
         (rawAdcTemp >= FAULT_SENSOR_ADC_OPEN_LIMIT))
     {
-        g_faultSensorControl.discTripCounter[SENSOR_CH_TEMP]++;
+        if (g_faultSensorControl.discTripCounter[SENSOR_CH_TEMP] < FAULT_SENSOR_DEBOUNCE_CYCLES)
+        {
+            g_faultSensorControl.discTripCounter[SENSOR_CH_TEMP]++;
+        }
     }
     else
     {
@@ -76,7 +79,10 @@ bool Fault_Sensor_Monitor(uint16_t rawAdcTemp, uint16_t rawAdcBatt)
     if ((rawAdcBatt <= FAULT_SENSOR_ADC_SHORT_LIMIT) ||
         (rawAdcBatt >= FAULT_SENSOR_ADC_OPEN_LIMIT))
     {
-        g_faultSensorControl.discTripCounter[SENSOR_CH_BATT]++;
+        if (g_faultSensorControl.discTripCounter[SENSOR_CH_BATT] < FAULT_SENSOR_DEBOUNCE_CYCLES)
+        {
+            g_faultSensorControl.discTripCounter[SENSOR_CH_BATT]++;
+        }
     }
     else
     {
@@ -86,30 +92,23 @@ bool Fault_Sensor_Monitor(uint16_t rawAdcTemp, uint16_t rawAdcBatt)
     if ((g_faultSensorControl.discTripCounter[SENSOR_CH_TEMP] >= FAULT_SENSOR_DEBOUNCE_CYCLES) ||
         (g_faultSensorControl.discTripCounter[SENSOR_CH_BATT] >= FAULT_SENSOR_DEBOUNCE_CYCLES))
     {
-        if (g_faultSensorControl.discTripCounter[SENSOR_CH_TEMP] >= FAULT_SENSOR_DEBOUNCE_CYCLES)
-        {
-            g_faultSensorControl.channelFaultActive[SENSOR_CH_TEMP] = true;
-        }
-        else
-        {
-            g_faultSensorControl.channelFaultActive[SENSOR_CH_TEMP] = false;
-        }
+        DtcCode_t prevDtc = g_ecuData.activeDTC;
+        g_ecuData.activeDTC = DtcF003SensorError;
 
-        if (g_faultSensorControl.discTripCounter[SENSOR_CH_BATT] >= FAULT_SENSOR_DEBOUNCE_CYCLES)
+        if (FSM_Transition(StateFault) == EOk)
         {
-            g_faultSensorControl.channelFaultActive[SENSOR_CH_BATT] = true;
-        }
-        else
-        {
-            g_faultSensorControl.channelFaultActive[SENSOR_CH_BATT] = false;
-        }
-
-        if (FSM_Transition(StateFault) == True)
-        {
-            g_ecuData.activeDTC = DtcF003SensorError;
+            g_faultSensorControl.channelFaultActive[SENSOR_CH_TEMP] =
+                (g_faultSensorControl.discTripCounter[SENSOR_CH_TEMP] >= FAULT_SENSOR_DEBOUNCE_CYCLES);
+            g_faultSensorControl.channelFaultActive[SENSOR_CH_BATT] =
+                (g_faultSensorControl.discTripCounter[SENSOR_CH_BATT] >= FAULT_SENSOR_DEBOUNCE_CYCLES);
             g_faultSensorControl.faultActive = true;
         }
-        return true;
+        else
+        {
+            g_ecuData.activeDTC = prevDtc;
+        }
+
+        return g_faultSensorControl.faultActive;
     }
     else
     {

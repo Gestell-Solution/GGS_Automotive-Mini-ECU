@@ -14,6 +14,7 @@
 #if ModuleFsmEnabled == Enable
 
 #include "State_DIAG.h"
+#include "../../Fault/Fault_Sensor.h"
 
 static DiagSessionData_t g_diagSession;
 
@@ -57,7 +58,23 @@ void State_DIAG_OnRun(void)
      */
     if (hLM35_IsOverTemp() || (hLM35_GetLastTemp_C() > 90.0f))
     {
-        FSM_Transition(STATE_FAULT);
+        uint16_t rawTemp = hLM35_GetLastRawADC();
+        DtcCode_t prevDtc = g_ecuData.activeDTC;
+
+        if ((rawTemp <= FAULT_SENSOR_ADC_SHORT_LIMIT) ||
+            (rawTemp >= FAULT_SENSOR_ADC_OPEN_LIMIT))
+        {
+            g_ecuData.activeDTC = DtcF003SensorError;
+        }
+        else
+        {
+            g_ecuData.activeDTC = DtcF001OverTemp;
+        }
+
+        if (FSM_Transition(STATE_FAULT) != EOk)
+        {
+            g_ecuData.activeDTC = prevDtc;
+        }
         return;
     }
     /**

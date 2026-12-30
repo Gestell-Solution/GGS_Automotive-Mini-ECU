@@ -22,7 +22,9 @@
 #include "TIMER2_private.h"
 #include "TIMER2_config.h" 
 
+#ifndef TEST
 #include <avr/interrupt.h>
+#endif
 
 #include "../Atmega128Register.h"
 

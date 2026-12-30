@@ -102,20 +102,24 @@ bool Fault_Batt_Monitor(float currentVoltage_V)
         (g_faultBattControl.overVoltTripCounter >=
          FAULT_BATT_DEBOUNCE_CYCLES))
     {
+        DtcCode_t prevDtc = g_ecuData.activeDTC;
+        g_ecuData.activeDTC = DtcF002BatteryFault;
 
-        g_faultBattControl.faultTripTimestamp_ms =
-            Scheduler_GetUptime_ms();
-
-        /* Reserve the over-voltage counter as recovery timer state. */
-        g_faultBattControl.overVoltTripCounter = 0U;
-
-        if (FSM_Transition(StateFault) == True)
+        if (FSM_Transition(StateFault) == EOk)
         {
-            g_ecuData.activeDTC = DtcF002BatteryFault;
+            g_faultBattControl.faultTripTimestamp_ms =
+                Scheduler_GetUptime_ms();
+
+            /* Reserve the over-voltage counter as recovery timer state. */
+            g_faultBattControl.overVoltTripCounter = 0U;
             g_faultBattControl.faultActive = true;
         }
+        else
+        {
+            g_ecuData.activeDTC = prevDtc;
+        }
 
-        return true;
+        return g_faultBattControl.faultActive;
     }
 
     return false;
@@ -189,6 +193,8 @@ void Fault_Batt_Clear(void)
 
     if (g_faultBattControl.faultActive == false)
     {
+        g_faultBattControl.underVoltTripCounter = 0U;
+        g_faultBattControl.overVoltTripCounter = 0U;
         return;
     }
 

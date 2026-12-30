@@ -102,10 +102,6 @@ void State_START_OnRun(void)
             {
                 g_ecuData.activeDTC = DtcF003SensorError;
             }
-            if (!DTC_IsStored(DtcF003SensorError))
-            {
-                DTC_Log(DtcF003SensorError, Scheduler_GetUptime_s(), (int16_t)rawLM35);
-            }
         }
     }
     else
@@ -124,10 +120,6 @@ void State_START_OnRun(void)
             if (g_ecuData.activeDTC == DtcNone)
             {
                 g_ecuData.activeDTC = battDtc;
-            }
-            if (!DTC_IsStored(battDtc))
-            {
-                DTC_Log(battDtc, Scheduler_GetUptime_s(), (int16_t)rawBATT);
             }
         }
     }

@@ -12,7 +12,9 @@
 #define LCD_INTERFACE_H
 
 #include<stdint.h>
+#ifndef TEST
 #include<util/delay.h>
+#endif
 
 #include "../../Mcal/Dio/DIO_Interface.h"
 #include "../../Mcal/Atmega128Register.h"

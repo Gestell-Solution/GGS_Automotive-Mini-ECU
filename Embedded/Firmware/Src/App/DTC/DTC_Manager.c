@@ -55,7 +55,10 @@ void DTC_Init(void)
         /* Scan for previously active DTC that survived reboot */
         for (uint8_t i = 0; i < dtcCacheCount; i++)
         {
-            if ((dtcCache[i].statusFlags & DTC_FLAG_ACTIVE) && !(dtcCache[i].statusFlags & DTC_FLAG_CLEARED))
+            if ((dtcCache[i].code > (uint8_t)DtcNone) &&
+                (dtcCache[i].code <= (uint8_t)DtcF005Watchdog) &&
+                (dtcCache[i].statusFlags & DTC_FLAG_ACTIVE) &&
+                !(dtcCache[i].statusFlags & DTC_FLAG_CLEARED))
             {
                 currentActiveDTC = (DtcCode_t)dtcCache[i].code;
                 break;

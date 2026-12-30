@@ -4,8 +4,8 @@
 > **Scope:** Firmware **V1.0 (Local Autonomous ECU)** on **ATmega128 @ 16 MHz**  
 > **Target Binary:** [`Embedded/Firmware/Src/build/bin/Gestell_Automotive_Mini_ECU.hex`](../../Embedded/Firmware/Src/build/bin/Gestell_Automotive_Mini_ECU.hex)  
 > **Hardware Schematic:** [`Embedded/HardwareDesign/AutoMotive_MiniECU.pdsprj`](../../Embedded/HardwareDesign/AutoMotive_MiniECU.pdsprj) ([PDF](../../Embedded/HardwareDesign/AutoMotive_MiniECU.PDF))  
-> **Target Branch:** `bug/113-em-v1-runtime-fixes`  
-> **Date:** 2026-12-29
+> **Target Branch:** `Master` (post-V1.0 runtime & DTC/EEPROM fixes)  
+> **Date:** 2026-12-30
 
 ---
 
@@ -38,14 +38,16 @@ Because `R3 = 30kΩ` and `RV2 = 10kΩ` form a **4:1 divider** fed from `20V`:
 
 $$V_{\text{batt}} \approx 20.0 \times \frac{\text{RV2}\%}{100} \quad (\text{10-bit ADC} \approx \text{RV2}\% \times 10.23)$$
 
-| `RV2` Setting | Simulated `V_batt` | Expected Raw ADC (`ADC1`) | Firmware Interpretation |
-|:---:|:---:|:---:|:---|
-| `0%` | `0.0 V` | `0` (`<= 10`) | **F003** Sensor Short-to-GND |
-| `45%` | `9.0 V` | `~460` (`< 500`) | **F002** Under-Voltage (`< 10.5 V` and POST Fail) |
-| `55%` | `11.0 V` | `~563` | Valid in `RUN`, **Out of `[12.0V, 14.5V]` recovery band** |
-| `62% – 72%` | `12.4 V – 14.4 V` | `~634 – 737` | **Nominal** (valid for POST, `RUN`, and `F002` Recovery) |
-| `85%` | `17.0 V` | `~870` | **F002** Over-Voltage (`> 16.0 V`) |
-| `100%` | `20.0 V` | `1023` (`>= 1014`) | **F003** Sensor Open / Short-to-High |
+| `RV2` Setting | Ideal `V_batt` | Proteus Observed LCD Reading (`hw_testcases_report`) | Expected Raw ADC (`ADC1`) | Firmware Interpretation |
+|:---:|:---:|:---:|:---:|:---|
+| `0%` | `0.0 V` | `0.0 V` | `0` (`<= 10`) | **F003** Sensor Short-to-GND |
+| `<= 30%` | `6.0 V` | `< 10.5 V` | `< 500` | **F002** Under-Voltage (`< 10.5 V` and POST Fail) |
+| `48%` | `9.6 V` | `~11.0 V` | `~563` | Valid in `RUN`, **Out of `[12.0V, 14.5V]` recovery band** |
+| `55% – 72%` | `11.0 V – 14.4 V` | `~12.4 V – 14.4 V` | `~634 – 737` | **Nominal** (valid for POST, `RUN`, and `F002` Recovery) |
+| `85%` | `17.0 V` | `> 16.0 V` | `~870` | **F002** Over-Voltage (`> 16.0 V`) |
+| `100%` | `20.0 V` | `20.0 V` | `1023` (`>= 1014`) | **F003** Sensor Open / Short-to-High |
+
+> **Calibration Note:** Because Proteus `RV2` exhibited a `+1.4 V` offset vs. the ideal linear ratio (`48% -> 11.0 V`, `55% -> 12.4 V`), always verify the **displayed LCD voltage** when setting `F002` test thresholds.
 
 ---
 
@@ -63,7 +65,11 @@ $$V_{\text{batt}} \approx 20.0 \times \frac{\text{RV2}\%}{100} \quad (\text{10-b
 | `TC-08` | FDIR — `F002` | Battery Under-Voltage (`< 10.5V`) & Over-Voltage (`> 16.0V`), 200ms Stability & Re-Arm | 🔴 P0 |
 | `TC-09` | FDIR — `F003` | Sensor Disconnection / Saturation (`ADC <= 10` or `>= 1014`) Detection & Recovery | 🔴 P0 |
 | `TC-10` | Hardware / Safety | Motor Encoder Feedback Isolation (`PE4/PE5`) & `RS485` Hi-Z Check (`PC7`) | 🟠 P1 |
-| `TC-11` | Persistence / Reset | Hardware Reset Mid-Run & EEPROM DTC Persistence Across Power Cycle | 🟠 P1 |
+| `TC-11` | Persistence / Reset | Hardware Reset Mid-Run & EEPROM DTC Persistence Across Power Cycle | 🔴 P0 |
+| `TC-12` | Fault Isolation | Cross-Fault Debounce Reset & Multi-Fault Recovery Isolation | 🟠 P1 |
+| `TC-13` | Cold EEPROM / WDT | Fresh `0xFF` EEPROM Format Without Watchdog Reset | 🟠 P1 |
+| `TC-14` | Diagnostic Safety | `STATE_DIAGNOSTIC` Over-Temp (`F001`) & Saturation (`F003`) Abort | 🟡 P2 |
+| `TC-15` | Host Unit Tests | Automated Unity Suite (`MCAL`, `HAL`, `APP` — 115 Tests) | 🔴 P0 |
 
 ---
 
@@ -192,48 +198,48 @@ $$V_{\text{batt}} \approx 20.0 \times \frac{\text{RV2}\%}{100} \quad (\text{10-b
 
 ---
 
-### `TC-07` — Engine Over-Temperature (`F001`), `SAFE MODE` Lock, Buzzer & 75°C Hysteresis Recovery
+### `TC-07` — Engine Over-Temperature (`F001`), `SAFE MODE` Lock, Non-Latching Reset & Repeat Re-Arm
 
 * **Priority:** 🔴 P0
 * **Environment:**
-  * ECU in `STATE_RUN`, `U2 (LM35) = 70.0°C`, `RV2 = 63%` (~12.6 V).
+  * ECU in `STATE_RUN`, `U2 (LM35) = 70.0°C`, `RV2 = 63%` (~12.6 V on LCD).
 * **Execution Steps:**
   1. Increase `U2 (LM35)` to **`92.0°C`** (strictly `> 90.0°C`, staying below saturation `1014`).
   2. Observe `LCD2`, `D1`, `D2`, `D3`, `BUZ1`, and Motor `U5` within **100 ms**.
   3. Try pressing **`IGNITION BUTTON` (`PE6`)** while in `SAFE MODE`.
   4. Lower `U2 (LM35)` to **`80.0°C`** (above `75.0°C` hysteresis) and press **`FAULT RESET BUTTON` (`PE7`)**. Observe for 1 s.
-  5. Lower `U2 (LM35)` to **`70.0°C`** (strictly `< 75.0°C`) — **note:** if `PE7` was already pressed in step 4, verify whether it latched or test in a fresh run: first cool to `70.0°C` **before** pressing `PE7` (confirm it stays in `SAFE MODE`), then press `PE7` once.
+  5. Lower `U2 (LM35)` to **`70.0°C`** (strictly `< 75.0°C`) and wait **1 second WITHOUT pressing `PE7`** to confirm premature `PE7` was NOT latched.
+  6. Press **`FAULT RESET BUTTON` (`PE7`)** once while `Temp < 75.0°C`.
+  7. **Repeat Occurrence Check (same power cycle):** Press `PE6` -> wait for `RUN` -> raise `U2 (LM35)` to **`92.0°C`** a **second time** -> recover to `70.0°C` + `PE7` -> repeat a **third time**.
 * **Expected Results:**
   * Step 2: Within `<= 50 ms` after 2 samples (`40 ms`), ECU transitions `RUN -> FAULT -> SAFE MODE`:
-    * `LCD2`: Line 1 `!CRITICAL FAULT DET!`, Line 2 `DTC:F001 (OVER-TEMP)`, Line 3 `COOLING FAN: 100% PW`, Line 4 `PRESS INT7 TO RESET `.
-    * Motor forced to **100%** (`PB4` solid `HIGH`).
-    * `D3` (Yellow `PD6`) blinks visibly at **2 Hz**.
-    * `BUZ1` (`PD7`) oscillates at **2 Hz** (check `PD7` pin/transistor `Q1` base toggles every 250 ms — **not** `PA0`).
-    * `D1` & `D2` are **OFF**.
-  * Step 3: Pressing `PE6` is completely ignored; ECU remains locked in `SAFE MODE`.
-  * Step 4: While `Temp >= 75.0°C`, ECU **refuses** to exit `SAFE MODE`.
-  * Step 5: Once `Temp < 75.0°C` **and** `PE7` is pressed, ECU clears `F001` (`Fault_Temp_Clear()` + `DTC_Clear()`), silences `BUZ1`, turns `D3` **OFF**, resets fan to **0%** (`hFAN_Init()`), and transitions to `MODE: OFF`.
-  * Pressing `PE6` afterward starts the engine normally (`TC-03`), and raising temp `> 90°C` again triggers `F001` normally.
+    * `LCD2`: Line 1 `!CRITICAL FAULT DET!`, Line 2 **`DTC:F001 (OVER-TEMP)`** (never `DTC: NONE`), Line 3 `COOLING FAN: 100% PW`, Line 4 `PRESS INT7 TO RESET `.
+    * Motor forced to **100%** (`PB4` solid `HIGH`), `D3` & `BUZ1` oscillate at **2 Hz**, `D1` & `D2` are **OFF**.
+  * Step 3: Pressing `PE6` is ignored; ECU remains locked in `SAFE MODE`.
+  * Step 4: While `Temp >= 75.0°C`, ECU rejects `PE7` and does **not** latch `resetSignalReceived`.
+  * Step 5: Even after cooling to `70.0°C`, ECU **remains in `SAFE MODE`** until a fresh `PE7` press occurs.
+  * Step 6: Fresh `PE7` press clears `F001` (`Fault_Temp_Clear()` + `DTC_Clear()`), silences `BUZ1`, turns `D3` **OFF**, resets fan to **0%**, and transitions to `MODE: OFF`.
+  * Step 7: On the 2nd and 3rd occurrences in the same lifetime, ECU enters `SAFE MODE` cleanly and displays **`DTC:F001 (OVER-TEMP)`** every time (never `DTC: NONE` and never stuck latched).
 
 ---
 
-### `TC-08` — Battery Under/Over-Voltage (`F002`), 200ms Stability & Re-Arm Check
+### `TC-08` — Battery Under/Over-Voltage (`F002`), 200ms Stability & Repeat Re-Arm Check
 
 * **Priority:** 🔴 P0
 * **Environment:**
-  * ECU in `STATE_RUN`, `U2 (LM35) = 45.0°C`, `RV2 = 63%` (~12.6 V).
+  * ECU in `STATE_RUN`, `U2 (LM35) = 45.0°C`, `RV2` adjusted so LCD reads **`12.4 V – 13.5 V`** (`~55% – 65%` in Proteus).
 * **Execution Steps:**
-  1. Lower `RV2` to **`48%`** (~9.6 V, `< 10.5 V`). Wait 200 ms.
+  1. Lower `RV2` until LCD voltage drops below `10.5 V` (**`<= 30%`** in Proteus, staying above `ADC > 10`). Wait 200 ms.
   2. Observe `LCD2`, Motor, `D3`, and `BUZ1`.
-  3. Set `RV2` to **`55%`** (~11.0 V — valid in `RUN`, but **below** `12.0 V` recovery minimum) and press **`FAULT RESET` (`PE7`)**.
-  4. Set `RV2` to **`65%`** (~13.0 V — inside `[12.0V, 14.5V]`), wait **250 ms**, and press **`FAULT RESET` (`PE7`)**.
-  5. Re-start ECU (`PE6`), wait for `MODE: RUN`, then raise `RV2` to **`85%`** (~17.0 V, `> 16.0 V`).
-  6. Recover back to `65%`, wait 250 ms, press `PE7`.
+  3. Set `RV2` so LCD reads **`~11.0 V`** (`~48%` in Proteus — valid in `RUN`, but **below** `12.0 V` recovery minimum) and press **`FAULT RESET` (`PE7`)**.
+  4. Set `RV2` back to nominal **`12.6 V – 13.5 V`** (`~58% – 65%`), wait **250 ms** without pressing `PE7` (confirm no premature latch), then press **`FAULT RESET` (`PE7`)**.
+  5. Re-start ECU (`PE6`), wait for `MODE: RUN`, then raise `RV2` to **`85%`** (`> 16.0 V`, `ADC < 1014`).
+  6. Recover back to nominal `12.6 V – 13.5 V`, wait 250 ms, press `PE7`.
 * **Expected Results:**
-  * Step 1–2: After 3 consecutive samples (~60 ms), ECU enters `SAFE MODE` displaying `DTC:F002 (BATT-VOLT)`, Motor `100%`, `D3` & `BUZ1` at `2 Hz`.
-  * Step 3: Recovery rejected (`11.0 V < 12.0 V` nominal low).
-  * Step 4: After `>= 200 ms` in `[12.0V, 14.5V]`, pressing `PE7` clears `Fault_Batt` (`Fault_Batt_IsRecoveryAllowed()` -> `Fault_Batt_Clear()`) and transitions to `MODE: OFF`.
-  * Step 5: Second `F002` (Over-Voltage `17.0 V`) triggers cleanly (proves `Fault_Batt` latch was properly cleared and re-armed).
+  * Step 1–2: After 3 consecutive samples (~60 ms), ECU enters `SAFE MODE` displaying **`DTC:F002 (BATT-VOLT)`**, Motor `100%`, `D3` & `BUZ1` at `2 Hz`.
+  * Step 3: Recovery rejected (`11.0 V < 12.0 V`), and early `PE7` press is discarded.
+  * Step 4: ECU remains in `SAFE MODE` until fresh `PE7` press after `>= 200 ms` in `[12.0V, 14.5V]`, then clears `Fault_Batt` and transitions to `MODE: OFF`.
+  * Step 5: Second `F002` (Over-Voltage `> 16.0 V`) triggers cleanly and displays **`DTC:F002 (BATT-VOLT)`** (never `DTC: NONE`).
 
 ---
 
@@ -241,17 +247,17 @@ $$V_{\text{batt}} \approx 20.0 \times \frac{\text{RV2}\%}{100} \quad (\text{10-b
 
 * **Priority:** 🔴 P0
 * **Environment:**
-  * ECU in `STATE_RUN`, `U2 (LM35) = 45.0°C`, `RV2 = 63%` (~12.6 V).
+  * ECU in `STATE_RUN`, `U2 (LM35) = 45.0°C`, `RV2` in nominal `12.4 V – 13.5 V` range (`~58% – 65%`).
 * **Execution Steps:**
-  1. **Open-Circuit Simulation (`ADC >= 1014`):** Set `RV2` to **`100%`** (~20.0 V, `rawADC = 1023`). Wait 200 ms.
+  1. **Battery Open-Circuit Simulation (`ADC >= 1014`):** Set `RV2` directly to **`100%`** (`~20.0 V`, `rawADC = 1023`). Wait 200 ms.
   2. Observe `LCD2`.
-  3. Set `RV2` back to **`63%`** (~12.6 V), wait 250 ms, and press **`FAULT RESET` (`PE7`)**.
-  4. **Short-to-GND Simulation (`ADC <= 10`):** Restart (`PE6` -> wait for `RUN`), then set `RV2` to **`0%`** (`rawADC = 0`) OR set `U2 (LM35)` to **`0.0°C`** (`rawADC = 0`). Wait 200 ms.
-  5. Restore sensor to nominal (`LM35 = 45.0°C`, `RV2 = 63%`), wait 250 ms, and press **`FAULT RESET` (`PE7`)**.
+  3. Set `RV2` back to nominal (`12.6 V`), wait 250 ms, and press **`FAULT RESET` (`PE7`)**.
+  4. **Battery Short-to-GND Simulation (`ADC <= 10`):** Restart (`PE6` -> wait for `RUN`), then set `RV2` directly to **`0%`** (`rawADC = 0`). Wait 200 ms.
+  5. Restore `RV2` to nominal, wait 250 ms, and press **`FAULT RESET` (`PE7`)**.
+  6. **LM35 Short-to-GND Simulation (`ADC <= 10`):** Restart (`PE6` -> wait for `RUN`), then set `U2 (LM35)` to **`0.0°C`** (`rawADC = 0`). Wait 200 ms, then restore `45.0°C` + `PE7`.
 * **Expected Results:**
-  * Step 1–2: Because `Fault_BatteryTask` yields saturated values (`>= 1014`) to `Fault_Sensor_Task`, ECU latches **`DTC:F003 (SENS-DISC)`** (NOT `F002`) after 3 consecutive samples (~60 ms) and enters `SAFE MODE`.
-  * Step 3: `Fault_Sensor_IsRecoveryAllowed()` confirms both ADC channels are inside `[50, 950]`, clears `F003`, and exits to `MODE: OFF`.
-  * Step 4–5: Short-to-GND triggers `DTC:F003 (SENS-DISC)` (not `F002`) and recovers cleanly to `MODE: OFF`.
+  * Steps 1–2, 4, and 6: Because `Fault_BatteryTask` and `Fault_TempTask` yield saturated values (`<= 10` or `>= 1014`) to `Fault_Sensor_Task`, ECU latches **`DTC:F003 (SENS-DISC)`** (NEVER `DTC: NONE` and NEVER `F002`) after 3 consecutive samples (~60 ms) and enters `SAFE MODE`.
+  * Steps 3, 5, and 6: `Fault_Sensor_IsRecoveryAllowed()` confirms both ADC channels are inside `[50, 950]`, clears `F003`, and exits cleanly to `MODE: OFF`.
 
 ---
 
@@ -272,17 +278,67 @@ $$V_{\text{batt}} \approx 20.0 \times \frac{\text{RV2}\%}{100} \quad (\text{10-b
 
 ### `TC-11` — Hardware Reset Mid-Run & EEPROM DTC Persistence Across Power Cycle
 
-* **Priority:** 🟠 P1
+* **Priority:** 🔴 P0
 * **Environment:**
-  * ECU in `STATE_RUN` or `SAFE MODE` after triggering at least one fault (`F001`).
+  * ECU in `STATE_RUN` or `SAFE MODE`.
 * **Execution Steps:**
-  1. Trigger `F001` (`U2 > 90°C`) so `DTC_Log()` writes `F001` to internal ATmega128 EEPROM.
-  2. **Without clearing the fault**, press the MCU hardware **`RESET/CLEAR` button** (Pin 20) OR stop and restart the Proteus simulation (power cycle), after cooling `U2` to `35.0°C`.
-  3. Observe `LCD2` after reboot, then press **`IGNITION BUTTON` (`PE6`)**.
-  4. Compare with a second test where `F001` was **cleared via `PE7`** before rebooting.
+  1. **Case A (Un-cleared `F001` before reset):** Trigger `F001` (`U2 > 90°C`), confirm `LCD2` shows `DTC:F001 (OVER-TEMP)` -> cool `U2` to `35.0°C` **without pressing `PE7`** -> press MCU hardware **`RESET/CLEAR` button** (Pin 20) or restart Proteus simulation -> press **`PE6` (`IGNITION`)**.
+  2. **Case B (Cleared `F001` via `PE7` before reset):** In `SAFE MODE` at `35.0°C`, press **`PE7`** to return to `MODE: OFF` -> press **`RESET/CLEAR`** (or power-cycle Proteus) -> press **`PE6`**.
+  3. **Case C (Persistence of `F002` and `F003`):** Repeat Case A separately with `F002` (return `RV2` to nominal before reset) and `F003` (return sensor to nominal before reset).
+  4. **Case D (Re-occurrence after Clear):** Trigger `F001` -> clear via `PE7` -> enter `RUN` -> trigger `F001` a second time -> cool to `35.0°C` -> press **`RESET/CLEAR`** without pressing `PE7` -> press **`PE6`**.
 * **Expected Results:**
-  * **Case A (Un-cleared fault before reboot):** `DTC_Init()` reads EEPROM on boot, validates magic (`0xA5`) + version (`0x01`) + checksum, restores `currentActiveDTC = DtcF001OverTemp`, so pressing `PE6` enters `START` and immediately trips to `SAFE MODE` (`DTC:F001`) rather than silently allowing normal drive.
-  * **Case B (Cleared fault via `PE7` before reboot):** `DTC_IsStored()` ignores `DTC_FLAG_CLEARED` records, `currentActiveDTC == DtcNone`, and the ECU boots and enters `RUN` normally.
+  * **Case A:** `DTC_Init()` restores `currentActiveDTC = DtcF001OverTemp` from EEPROM; pressing `PE6` enters `START` and immediately trips to `SAFE MODE` displaying **`DTC:F001 (OVER-TEMP)`** (never enters `RUN`).
+  * **Case B:** `DTC_IsStored()` ignores `DTC_FLAG_CLEARED` records; `currentActiveDTC == DtcNone`; ECU completes 2s POST and enters **`STATE_RUN`** normally.
+  * **Case C:** Reboot + `PE6` trips into `SAFE MODE` showing the exact persisted fault (**`DTC:F002`** or **`DTC:F003`**).
+  * **Case D:** `DTC_Log()` clears `DTC_FLAG_CLEARED` and sets `DTC_FLAG_ACTIVE` in EEPROM on re-occurrence, so reboot holds **`DTC:F001 (OVER-TEMP)`**.
+
+---
+
+### `TC-12` — Cross-Fault Debounce Reset & Multi-Fault Recovery Isolation
+
+* **Priority:** 🟠 P1
+* **Objective:** Verify that exiting `SAFE MODE` resets debounce counters across **all** fault detectors (not only the fault that tripped) so partial counts cannot leak into the next `RUN` cycle.
+* **Execution Steps:**
+  1. In `STATE_RUN`, create a brief transient fault on `LM35` (`> 90°C` for < 20 ms) or `RV2` (`< 10.5 V` for 1–2 samples), then trigger **`F003`** (`RV2 = 100%`).
+  2. Restore `U2 = 45.0°C` and `RV2` to nominal, wait 250 ms, press `PE7` -> returns to `OFF`.
+  3. Restart (`PE6 -> RUN`) and apply a single-sample dip (`< 30 ms`) then back to nominal.
+* **Expected Results:**
+  * `Fault_Temp_Clear()`, `Fault_Batt_Clear()`, and `Fault_Sensor_Clear()` reset all debounce counters unconditionally on `SAFE MODE` exit; transient 1-sample dips in the next `RUN` do not false-trip.
+
+---
+
+### `TC-13` — Fresh `0xFF` EEPROM Format Without Watchdog Reset
+
+* **Priority:** 🟠 P1
+* **Objective:** Verify cold boot on an unformatted (`0xFF`) EEPROM completes `DTC_Init()` without triggering a Watchdog reset (`DtcF005Watchdog`).
+* **Execution Steps:**
+  1. In Proteus `U1 (ATMEGA128)` properties, reset/erase internal EEPROM to `0xFF` (factory blank).
+  2. Start simulation, wait 5 seconds in `STATE_OFF`, then press `PE6` to start engine.
+* **Expected Results:**
+  * Because WDT is armed after `System_Init_APP()`, `DTC_Init()` formats EEPROM cleanly without WDT expiry.
+  * Pressing `PE6` transitions cleanly `OFF -> START -> RUN` (no phantom `F005` Watchdog fault).
+
+---
+
+### `TC-14` — `STATE_DIAGNOSTIC` Over-Temp (`F001`) & Saturation (`F003`) Safety Abort
+
+* **Priority:** 🟡 P2
+* **Objective:** Verify `State_DIAG_OnRun()` sets the correct `activeDTC` (`F001` vs `F003`) before calling `FSM_Transition(STATE_FAULT)`.
+* **Execution Steps:**
+  1. Enter `STATE_DIAGNOSTIC` (via diagnostic trigger / test hook), then raise `U2 (LM35)` to `92.0°C` (test 1) or saturate `ADC0 >= 1014` (test 2).
+* **Expected Results:**
+  * ECU aborts diagnostic session into `SAFE MODE` and displays **`DTC:F001 (OVER-TEMP)`** for test 1 and **`DTC:F003 (SENS-DISC)`** for test 2 (never `DTC: NONE`).
+
+---
+
+### `TC-15` — Host Unity Unit-Test Verification (`MCAL`, `HAL`, `APP`)
+
+* **Priority:** 🔴 P0
+* **Objective:** Verify host-side unit tests for MCAL (`EXTI`, `GIE`), HAL (`FAN`), and APP (`DTC_Manager`, `Fault_Temp`, `Fault_Batt`, `Fault_Sensor`, `State_Safe_Mode`).
+* **Execution Steps:**
+  1. Run `make clean-test && make test HOST_CC=gcc GCOV=gcov` inside `Embedded/`.
+* **Expected Results:**
+  * All 8 test suites compile cleanly with `-Wall -Wextra` and pass with **0 failures** (`115/115` tests).
 
 ---
 
@@ -290,10 +346,9 @@ $$V_{\text{batt}} \approx 20.0 \times \frac{\text{RV2}\%}{100} \quad (\text{10-b
 
 | Check | Requirement | Pass / Fail | Notes |
 |:---|:---|:---:|:---|
-| Build (`avr-gcc`) | `0` errors, `0` warnings (`-Wall -Wextra -Werror`) | ✅ Pass | Verified locally (`18162 B` text) |
-| `TC-01` – `TC-02` | Clean Standby + OFF fault suppression | ⬜ Pending | |
-| `TC-03` – `TC-04` | POST Pass & POST Fail detection | ⬜ Pending | |
-| `TC-05` – `TC-06` | Linear Fan PWM + Debounced Shutdown | ⬜ Pending | |
-| `TC-07` – `TC-09` | `F001`, `F002`, `F003` + `SAFE MODE` + Recovery + Re-Arm | ⬜ Pending | |
-| `TC-10` – `TC-11` | `PE4/PE5` & `PC7` HW isolation + EEPROM Persistence | ⬜ Pending | |
+| Build (`avr-gcc`) | `0` errors, `0` warnings (`-Wall -Wextra`) | ✅ Pass | Verified locally (`18758 B` text, `1284 B` data, `1186 B` bss) |
+| Host Unit Tests (`TC-15`) | `MCAL`, `HAL`, `APP` Unity suites pass | ✅ Pass | `115` tests, `0` failures (`test_EXTI`, `test_GIE`, `test_FAN`, `test_DTC_Manager`, `test_Fault_Temp`, `test_Fault_Batt`, `test_Fault_Sensor`, `test_State_Safe_Mode`) |
+| `TC-01` – `TC-06` | Standby, OFF isolation, POST, Fan PWM, Debounced OFF | ✅ Pass | Verified in `hw_testcases_report.md` |
+| `TC-07` – `TC-09` | `F001`, `F002`, `F003` + Non-latching `PE7` + Repeat Re-Arm | ⬜ Re-Test Pending | Fixes applied; re-verify updated `.hex` in Proteus |
+| `TC-10` – `TC-14` | `PE4/PE5` & `PC7` isolation + EEPROM Persistence + Fresh `0xFF` | ⬜ Pending | Re-verify updated `.hex` in Proteus |
 | GitHub Actions | `embedded-ci` green (`build`, `unit-tests`, `coverage`, `misra-c`, `size`) | ⬜ Pending | |

@@ -104,15 +104,21 @@ bool Fault_Temp_Monitor(float currentTemp_C)
 
         if (g_faultTempControl.overTempTripCounter >= FAULT_TEMP_DEBOUNCE_CYCLES)
         {
-            if (FSM_Transition(StateFault) == True)
+            DtcCode_t prevDtc = g_ecuData.activeDTC;
+            g_ecuData.activeDTC = DtcF001OverTemp;
+
+            if (FSM_Transition(StateFault) == EOk)
             {
                 g_faultTempControl.faultTripTimestamp_ms = Scheduler_GetUptime_ms();
-                g_ecuData.activeDTC = DtcF001OverTemp;
                 hFAN_ForceMax();
                 g_faultTempControl.faultActive = true;
             }
+            else
+            {
+                g_ecuData.activeDTC = prevDtc;
+            }
 
-            return true;
+            return g_faultTempControl.faultActive;
         }
     }
     else
@@ -139,6 +145,8 @@ bool Fault_Temp_Monitor(float currentTemp_C)
 
 bool Fault_Temp_IsRecoveryAllowed(float currentTemp_C)
 {
+    g_faultTempControl.currentTemp_C = currentTemp_C;
+
     if (currentTemp_C < FAULT_TEMP_HYSTERESIS_C)
     {
         return true;
@@ -164,12 +172,18 @@ bool Fault_Temp_IsRecoveryAllowed(float currentTemp_C)
 
 void Fault_Temp_Clear(void)
 {
+    g_faultTempControl.overTempTripCounter = 0U;
+
     if ((g_faultTempControl.faultActive == true) &&
         (Fault_Temp_IsRecoveryAllowed(g_faultTempControl.currentTemp_C) == true))
     {
-        g_faultTempControl.overTempTripCounter = 0U;
         g_faultTempControl.faultActive = false;
         g_faultTempControl.faultTripTimestamp_ms = 0U;
+
+        if (g_ecuData.activeDTC == DtcF001OverTemp)
+        {
+            g_ecuData.activeDTC = DtcNone;
+        }
     }
 }
 
